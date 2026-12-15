@@ -176,9 +176,20 @@ function validateTemplateRule(
   templates: Set<string>,
   variables: ProcessingVariables,
   diagnostics: QtiDiagnostic[],
+  placement: "topLevel" | "branch" = "topLevel",
 ): void {
   if (rule.type === "exitTemplate") return;
   if (rule.type === "templateConstraint") {
+    // QTI 3.0.1 §5.150 is stricter than the template branch schema.
+    if (placement === "branch") {
+      diagnostics.push({
+        code: "processing.templateConstraint.placement",
+        severity: "error",
+        message: "qti-template-constraint must be a direct child of qti-template-processing.",
+        source: rule.source,
+        path: rule.source?.path,
+      });
+    }
     validateBooleanCondition(rule.expression, variables, diagnostics);
     validateExpressionReferences(rule.expression, responses, variables, diagnostics);
     return;
@@ -187,19 +198,26 @@ function validateTemplateRule(
   if (rule.type === "templateCondition") {
     validateBooleanCondition(rule.ifExpression, variables, diagnostics);
     validateExpressionReferences(rule.ifExpression, responses, variables, diagnostics);
-    for (const branchRule of rule.thenRules) {
-      validateTemplateRule(branchRule, responses, outcomes, templates, variables, diagnostics);
-    }
+    const validateBranch = (rules: QtiTemplateRule[]) => {
+      for (const child of rules) {
+        validateTemplateRule(
+          child,
+          responses,
+          outcomes,
+          templates,
+          variables,
+          diagnostics,
+          "branch",
+        );
+      }
+    };
+    validateBranch(rule.thenRules);
     for (const branch of rule.elseIfs) {
       validateBooleanCondition(branch.expression, variables, diagnostics);
       validateExpressionReferences(branch.expression, responses, variables, diagnostics);
-      for (const branchRule of branch.rules) {
-        validateTemplateRule(branchRule, responses, outcomes, templates, variables, diagnostics);
-      }
+      validateBranch(branch.rules);
     }
-    for (const branchRule of rule.elseRules) {
-      validateTemplateRule(branchRule, responses, outcomes, templates, variables, diagnostics);
-    }
+    validateBranch(rule.elseRules);
     return;
   }
 
