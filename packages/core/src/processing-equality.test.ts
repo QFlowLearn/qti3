@@ -1,3 +1,4 @@
+import { validQtiDocument } from "../../../tests/fixtures/valid-qti-document.js";
 import { describe, expect, it } from "vitest";
 import { createItemSession, parseQtiXml, serializeResponseProcessing } from "./index.js";
 
@@ -16,6 +17,21 @@ function item(attributes: string, left = "100", right = "110"): string {
 }
 
 describe("numeric equality", () => {
+  // QTI 3.0.1 §5.46.2–4 defines percentage bounds and their inclusivity.
+  it.each([
+    ["13", "113", "", true],
+    ["10", "110", 'include-upper-bound="false"', false],
+    ["41", "59", "", true],
+    ["34", "66", 'include-lower-bound="false"', false],
+    ["13", "113.00000000000001", "", false],
+    ["0.5 1.5", "101.5", "", true],
+  ] as const)("compares relative tolerance %s at %s %s", (tolerance, right, flags, expected) => {
+    const xml = item(`tolerance-mode="relative" tolerance="${tolerance}" ${flags}`, "100", right);
+    const score = createItemSession(validQtiDocument(xml)).score();
+    expect(score.diagnostics).toEqual([]);
+    expect(score.outcomes.RESULT).toBe(expected);
+  });
+
   it.each([
     ['figures="2"', true],
     ['figures="2" rounding-mode="significantFigures"', true],
@@ -66,6 +82,7 @@ describe("numeric equality", () => {
   it.each([
     ["", "100", "100", true],
     ["", "100", "110", false],
+    ['tolerance-mode="absolute" tolerance="0.1" include-upper-bound="false"', "0.2", "0.3", false],
     ['tolerance-mode="absolute" tolerance="0.1"', "3.14", "3.15", true],
     ['tolerance-mode="absolute" tolerance="1 10"', "100", "110", true],
     ['tolerance-mode="absolute" tolerance="1 10" include-upper-bound="false"', "100", "110", false],

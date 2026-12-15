@@ -134,6 +134,7 @@ try {
       join(root, "node_modules/vitest/vitest.mjs"),
       "run",
       "packages/core/src/processing-boundaries.test.ts",
+      "packages/core/src/processing-equality.test.ts",
       "packages/core/src/test-ordering.test.ts",
       "packages/core/src/test-ordering-instruction-sections.test.ts",
       "packages/writer/src/assessment-test-ordering.test.ts",
