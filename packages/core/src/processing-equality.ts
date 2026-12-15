@@ -96,12 +96,41 @@ export function equalWithTolerance(
     upper < 0
   )
     return null;
-  const minimum = tolerance.mode === "absolute" ? left - lower : left * (1 - lower / 100);
-  const maximum = tolerance.mode === "absolute" ? left + upper : left * (1 + upper / 100);
+  if (!Number.isFinite(left) || !Number.isFinite(right)) return null;
+  // Compare the difference in common decimal units. Cross multiplication avoids
+  // rounding percentage endpoints (e.g. 100 * 1.13 is just below 113).
+  const x = decimal(left);
+  const y = decimal(right);
+  const low = decimal(lower);
+  const high = decimal(upper);
+  const exponent = Math.min(0, x.exponent, y.exponent, low.exponent, high.exponent);
+  const units = (value: Decimal) => value.coefficient * 10n ** BigInt(value.exponent - exponent);
+  const reference = units(x);
+  const difference = units(y) - reference;
+  const relative = tolerance.mode === "relative";
+  const delta = relative ? difference * 100n * 10n ** BigInt(-exponent) : difference;
+  const factor = relative ? reference : 1n;
+  const minimum = -units(low) * factor;
+  const maximum = units(high) * factor;
   return (
-    (tolerance.includeLower ? right >= minimum : right > minimum) &&
-    (tolerance.includeUpper ? right <= maximum : right < maximum)
+    (tolerance.includeLower ? delta >= minimum : delta > minimum) &&
+    (tolerance.includeUpper ? delta <= maximum : delta < maximum)
   );
+}
+
+interface Decimal {
+  coefficient: bigint;
+  exponent: number;
+}
+
+// Use the shortest round-tripping decimal representation of each finite operand.
+function decimal(value: number): Decimal {
+  const [mantissa, exponent] = value.toExponential().split("e");
+  const fractionDigits = mantissa!.split(".")[1]?.length ?? 0;
+  return {
+    coefficient: BigInt(mantissa!.replace(".", "")),
+    exponent: Number(exponent) - fractionDigits,
+  };
 }
 
 function resolveTolerance(raw: string, resolve: (identifier: string) => QtiValue): QtiValue {
