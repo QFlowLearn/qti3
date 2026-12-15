@@ -22,8 +22,8 @@ const mutants = [
   {
     id: "collection-tolerance-boundary",
     file: "packages/core/src/processing-equality.ts",
-    before: "tolerance.includeLower ? right >= minimum : right > minimum",
-    after: "true ? right >= minimum : right > minimum",
+    before: "tolerance.includeLower ? delta >= minimum : delta > minimum",
+    after: "true ? delta >= minimum : delta > minimum",
     occurrences: 1,
     witness: "challenge collection: challenge-sensor:",
   },
