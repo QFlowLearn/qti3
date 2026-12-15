@@ -2,6 +2,30 @@ import { describe, expect, it } from "vitest";
 import { createItemSession, parseQtiXml } from "./index.js";
 
 describe("template processing", () => {
+  // QTI 3.0.1 §5.150 restricts constraints to direct children of template processing.
+  it.each(["if", "else-if", "else"])("rejects a constraint in template-%s", (branch) => {
+    const condition = '<qti-base-value base-type="boolean">true</qti-base-value>';
+    const constraint =
+      '<qti-template-constraint><qti-base-value base-type="boolean">false</qti-base-value></qti-template-constraint>';
+    const parsed =
+      parseQtiXml(`<qti-assessment-item xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" identifier="nested" title="Nested constraint" time-dependent="false">
+      <qti-template-processing><qti-template-condition>
+        <qti-template-if>${condition}${branch === "if" ? constraint : "<qti-exit-template/>"}</qti-template-if>
+        ${branch === "else-if" ? `<qti-template-else-if>${condition}${constraint}</qti-template-else-if>` : ""}
+        ${branch === "else" ? `<qti-template-else>${constraint}</qti-template-else>` : ""}
+      </qti-template-condition></qti-template-processing>
+      <qti-item-body><p>Nested constraint.</p></qti-item-body>
+    </qti-assessment-item>`);
+    expect(parsed.ok).toBe(false);
+    expect(parsed.diagnostics).toContainEqual(
+      expect.objectContaining({
+        code: "processing.templateConstraint.placement",
+        severity: "error",
+        path: expect.stringContaining(`/qti-template-${branch}[1]/qti-template-constraint[1]`),
+      }),
+    );
+  });
+
   it.each(["9", "NULL"])(
     "applies and resolves clone defaults consistently (%s)",
     (defaultValue) => {
