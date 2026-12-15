@@ -166,11 +166,19 @@ describe("mapping contracts", () => {
         false,
         '<qti-select-point-interaction response-identifier="RESPONSE" max-choices="1"><object data="image.png" type="image/png" width="100" height="100"/></qti-select-point-interaction>',
       );
-      const templated = xml.replace(
-        /<qti-response-processing>[\s\S]*<\/qti-response-processing>/,
-        `<qti-response-processing template="https://purl.imsglobal.org/spec/qti/v3p0/rptemplates/${template}.xml"/>`,
+      const templates = [
+        `https://purl.imsglobal.org/spec/qti/v3p0/rptemplates/${template}.xml`,
+        `http://purl.imsglobal.org/spec/qti/v3p0/rptemplates/${template}`,
+        `https://www.imsglobal.org/question/qti_v3p0/rptemplates/${template}.xml`,
+        `http://www.imsglobal.org/question/qti_v3p0/rptemplates/${template}`,
+        template,
+      ].map((uri) =>
+        xml.replace(
+          /<qti-response-processing>[\s\S]*<\/qti-response-processing>/,
+          `<qti-response-processing template="${uri}"/>`,
+        ),
       );
-      for (const source of [xml, templated]) {
+      for (const source of [xml, ...templates]) {
         const document = validDocument(source);
         const session = createItemSession(document);
         expect(session.score().outcomes.SCORE).toBe(0);
@@ -254,4 +262,15 @@ describe("lookup value contracts", () => {
       expectRestorable(document, session);
     }
   });
+});
+
+// QTI 3.0.1 §4.6.1 gives internal response rules priority over an external template.
+it("scores inline rules even when the external template is unknown", () => {
+  const xml = item(numericOutcome, setScore(base("float", "7"))).replace(
+    "<qti-response-processing>",
+    '<qti-response-processing template="https://example.invalid/custom/match_correct">',
+  );
+  const score = createItemSession(validDocument(xml)).score();
+  expect(score.diagnostics).toEqual([]);
+  expect(score.outcomes.SCORE).toBe(7);
 });

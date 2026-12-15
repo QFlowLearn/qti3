@@ -41,7 +41,7 @@ export function inspectQtiBinaryChoice(itemXml: string): QtiTestResult<QtiBinary
     return fail("Requires one non-adaptive single-choice interaction with one correct response.");
   }
   const processing = item.responseProcessing;
-  if (processing.template) {
+  if (processing.template && processing.rules.length === 0) {
     const kind = responseProcessingTemplateKind(processing.template);
     if (kind !== "matchCorrect" && kind !== "mapResponse")
       return fail("Unsupported binary-choice scoring template.");

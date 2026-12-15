@@ -92,7 +92,14 @@ describe("response processing", () => {
     );
   });
 
-  it("diagnoses unsupported response-processing templates", () => {
+  // QTI 3.0.1 §§2.5.1 and 4.6.1 identify an external template by URI.
+  it.each([
+    "https://example.invalid/not_map_response",
+    "https://example.invalid/custom/match_correct",
+    "https://example.invalid/map_response.xml",
+    "custom/map_response_point",
+    "https://purl.imsglobal.org/spec/qti/v3p0/rptemplates/match_correct?custom=1",
+  ])("diagnoses unsupported response-processing template %s", (template) => {
     const result = parseQtiXml(`
       <qti-assessment-item xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" identifier="unsupported-template" title="unsupported-template" time-dependent="false">
         <qti-response-declaration identifier="RESPONSE" cardinality="single" base-type="identifier">
@@ -104,7 +111,7 @@ describe("response processing", () => {
             <qti-simple-choice identifier="A">A</qti-simple-choice>
           </qti-choice-interaction>
         </qti-item-body>
-        <qti-response-processing template="https://example.invalid/not_map_response"/>
+        <qti-response-processing template="${template}"/>
       </qti-assessment-item>
     `);
 
