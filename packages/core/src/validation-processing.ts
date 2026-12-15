@@ -38,6 +38,8 @@ export function validateResponseProcessingTemplate(
   item: QtiAssessmentItem,
   diagnostics: QtiDiagnostic[],
 ): void {
+  // Inline rules take precedence in applyResponseProcessing (QTI §4.6.1).
+  if (item.responseProcessing?.rules.length) return;
   const template = item.responseProcessing?.template;
   if (!template) return;
   const templateKind = responseProcessingTemplateKind(template);
