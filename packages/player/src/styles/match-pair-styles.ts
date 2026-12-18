@@ -1,7 +1,7 @@
 export const MATCH_PAIR_PLAYER_STYLES = `
 .qti3-pair-selector {
   display: grid;
-  gap: 0.75rem;
+  gap: var(--qti3-space);
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
   align-items: start;
 }

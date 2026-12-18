@@ -22,7 +22,7 @@
     "fidelity": "lossy",
     "scoring": "unscored",
     "fallback": "—",
-    "sha256": "5252c638292be7ba1e0e17c333b1b7df7507d0a951944adc4287c01aac7191bf",
+    "sha256": "edcd13aa34e817a8616be6b414cff69f77146e805220641987bbd0f6008df52e",
     "evidence": [
       "source-semantic",
       "target-semantic",
@@ -418,7 +418,7 @@
     "fidelity": "exact",
     "scoring": "automatic",
     "fallback": "—",
-    "sha256": "ecce2054c83ab96361e98d1bd35cd4a6c4659e07167fb8a4563dcbcf683d101b",
+    "sha256": "757183a7dac65e1e9b83bab315f8c9988906d8568a5c9eb57df9a7dd2b98b729",
     "evidence": [
       "source-semantic",
       "target-semantic",
@@ -814,7 +814,7 @@
     "fidelity": "exact",
     "scoring": "automatic",
     "fallback": "—",
-    "sha256": "4be0dddfc91cda3d603b13cad918f2b1cfe434000c6d615eea9aabb58789eb08",
+    "sha256": "b8059768f4b087b0425ddc868a550d5940e4e56efc74e0d005b3be68e88ca3ca",
     "evidence": [
       "source-semantic",
       "target-semantic",
@@ -1210,7 +1210,7 @@
     "fidelity": "exact",
     "scoring": "automatic",
     "fallback": "—",
-    "sha256": "4be0dddfc91cda3d603b13cad918f2b1cfe434000c6d615eea9aabb58789eb08",
+    "sha256": "b8059768f4b087b0425ddc868a550d5940e4e56efc74e0d005b3be68e88ca3ca",
     "evidence": [
       "source-semantic",
       "target-semantic",
@@ -1605,7 +1605,7 @@
     "fidelity": "exact",
     "scoring": "automatic",
     "fallback": "—",
-    "sha256": "86fcbef239b5ca02fa6585361eeb1a91aa7e9bc9af4d62126ae65225487a3b2b",
+    "sha256": "7d94e18f8a0dd262547dd5a3230103f195f1b23593b0b61324ffc37a2ccbc401",
     "evidence": [
       "source-semantic",
       "target-semantic",
@@ -1980,7 +1980,7 @@
     "fidelity": "exact",
     "scoring": "automatic",
     "fallback": "—",
-    "sha256": "5d71054177d1756b8f357eb75b0569bf6c9e995a815d4008ff90096393d6fb64",
+    "sha256": "2294d3bcc6767a1f6754c571087ffa40ec27917de7e241a77bb9415d671fc863",
     "evidence": [
       "source-semantic",
       "target-semantic",
@@ -2376,7 +2376,7 @@
     "fidelity": "exact",
     "scoring": "automatic",
     "fallback": "—",
-    "sha256": "ecce2054c83ab96361e98d1bd35cd4a6c4659e07167fb8a4563dcbcf683d101b",
+    "sha256": "757183a7dac65e1e9b83bab315f8c9988906d8568a5c9eb57df9a7dd2b98b729",
     "evidence": [
       "source-semantic",
       "target-semantic",
@@ -2772,7 +2772,7 @@
     "fidelity": "exact",
     "scoring": "automatic",
     "fallback": "—",
-    "sha256": "ecc29dfdc2557862126fb9f813d55b8bae4296d419a5fa60de00d268850da252",
+    "sha256": "df9812b11fdaccc8813f48eed41fce4354c0b6fdf863a2d0d236a6fa297a096f",
     "evidence": [
       "source-semantic",
       "target-semantic",

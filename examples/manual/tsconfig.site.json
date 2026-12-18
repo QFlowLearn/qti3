@@ -2,10 +2,11 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "rootDir": ".",
-    "lib": ["ES2023"],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["node"],
     "noEmit": true,
     "tsBuildInfoFile": "../../node_modules/.cache/qti3-site.tsbuildinfo"
   },
-  "include": ["site-guides.ts", "vite.config.ts"]
+  "include": ["site-guides.ts", "vite.config.ts", "src/gallery/**/*.ts"],
+  "references": [{ "path": "../../packages/player" }, { "path": "../../packages/fixtures" }]
 }

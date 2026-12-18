@@ -6,6 +6,9 @@ MIT-licensed.
 
 [Try the live starter](https://qflowlearn.github.io/qti3/starter/).
 
+The GitHub Pages build uses the player, core, and sample question from the deployed
+commit with the published React adapter. It can preview changes ahead of npm.
+
 ## Run locally
 
 With Node.js 22.12 or later and pnpm 12.21.0 installed, clone the repository and

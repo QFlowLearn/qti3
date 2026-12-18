@@ -73,6 +73,7 @@ test.describe("player gap match interactions", () => {
   test("keeps assigned gap text visible in dark color scheme", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/");
+    await page.addStyleTag({ content: ":root {color-scheme: light dark}" });
     await pasteXml(page, GAP_PLACEMENT_WIDTH_ITEM);
 
     const player = page.locator("qti-assessment-item-player");
@@ -88,6 +89,7 @@ test.describe("player gap match interactions", () => {
   test("keeps plain reference gap assignments visible in dark color scheme", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/");
+    await page.addStyleTag({ content: ":root {color-scheme: light dark}" });
     await loadFixture(page, "gapMatch");
 
     const player = page.locator("qti-assessment-item-player");

@@ -549,6 +549,9 @@ test.describe("player keyboard and accessibility", () => {
     await surface.getByRole("button", { name: "Report recommendations" }).click();
     await expectResponse(page, ["B", "A", "C"]);
     await expect(surface.locator("svg.qti3-graphic-sequence-lines line")).toHaveCount(2);
+    await expect(
+      surface.getByRole("button", { name: "Collect water data 1", exact: true }),
+    ).toBeVisible();
 
     await expectMoveButtons(
       page.locator(
@@ -562,6 +565,9 @@ test.describe("player keyboard and accessibility", () => {
       )
       .click();
     await expectResponse(page, ["A", "B", "C"]);
+    await expect(
+      surface.getByRole("button", { name: "Collect water data 2", exact: true }),
+    ).toBeVisible();
     await expect(page.locator("qti-assessment-item-player .qti3-selection-summary")).toHaveText(
       /Collect water data moved down\.$/,
     );

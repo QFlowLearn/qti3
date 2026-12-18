@@ -77,11 +77,12 @@ test.describe("player axe accessibility", () => {
       reducedMotion: "reduce",
     });
     await page.goto("/");
+    await page.addStyleTag({ content: ":root {color-scheme: light dark}" });
     await installAxe(page);
     await loadFixture(page, "choice");
 
     await expect(page.locator("qti-assessment-item-player")).toContainText(
-      "A civics item asks the student to choose the strongest evidence for a local-news claim.",
+      "A local newspaper reports that the library's weekend tutoring program improved attendance.",
     );
     await page.locator('qti-assessment-item-player [data-choice-identifier="A"] input').check();
     await expectResponse(page, "A");

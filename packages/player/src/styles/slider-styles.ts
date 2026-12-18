@@ -10,7 +10,7 @@ export const SLIDER_PLAYER_STYLES = `
   grid-template-columns: minmax(12rem, 1fr) minmax(6rem, auto);
   gap: 0.5rem 0.75rem;
   align-items: start;
-  max-inline-size: 42rem;
+  max-inline-size: var(--qti3-measure);
   color: CanvasText;
 }
 
@@ -87,7 +87,7 @@ export const SLIDER_PLAYER_STYLES = `
 
 .qti3-slider-fill {
   border-radius: 999px;
-  background: Highlight;
+  background: var(--qti3-emphasis);
 }
 
 .qti3-slider-thumb {
@@ -96,8 +96,8 @@ export const SLIDER_PLAYER_STYLES = `
   block-size: var(--qti3-slider-thumb-size);
   border: 2px solid Canvas;
   border-radius: 50%;
-  background: Highlight;
-  box-shadow: 0 0 0 2px Highlight;
+  background: var(--qti3-emphasis);
+  box-shadow: 0 0 0 2px var(--qti3-emphasis);
   translate: -50% -50%;
 }
 
@@ -205,7 +205,7 @@ export const SLIDER_PLAYER_STYLES = `
 }
 
 .qti3-slider-control:has(.qti3-slider-input:focus-visible) .qti3-slider-visual {
-  outline: 3px solid Highlight;
+  outline: 3px solid var(--qti3-ring);
   outline-offset: 2px;
 }
 

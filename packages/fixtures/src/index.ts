@@ -1276,7 +1276,7 @@ function renderInteractionXml(qtiName: string, interactionType: QtiInteractionTy
   if (interactionType === "gapMatch") {
     return `<${qtiName} response-identifier="RESPONSE" max-associations="2"><qti-prompt>Complete the field-notes sentence using the word bank.</qti-prompt><qti-gap-text identifier="A" match-max="1">evidence</qti-gap-text><qti-gap-text identifier="B" match-max="1">claim</qti-gap-text><qti-gap-text identifier="C" match-max="1">opinion</qti-gap-text><qti-gap-text identifier="D" match-max="1">caption</qti-gap-text><p>The water sample data are the <qti-gap identifier="G1"/> that supports the report's <qti-gap identifier="G2"/> about stream health.</p></${qtiName}>`;
   }
-  return `<${qtiName} response-identifier="RESPONSE" max-choices="1"><qti-prompt>A local newspaper reports that the library's weekend tutoring program improved attendance. Which detail would best support that claim?</qti-prompt><qti-simple-choice identifier="A">Attendance records show that average Saturday visits rose from 42 to 68 students after tutoring began.</qti-simple-choice><qti-simple-choice identifier="B">The library repainted the study room in a brighter color during spring break.</qti-simple-choice><qti-simple-choice identifier="C">Several tutors said they enjoyed helping younger students with homework.</qti-simple-choice><qti-simple-choice identifier="D">The tutoring flyers used the same logo as the summer reading program.</qti-simple-choice><qti-simple-choice identifier="E">The library closes one hour earlier on Sundays than it does on Saturdays.</qti-simple-choice></${qtiName}>`;
+  return `<${qtiName} response-identifier="RESPONSE" max-choices="1"><qti-prompt>Which detail would best support that claim?</qti-prompt><qti-simple-choice identifier="A">Attendance records show that average Saturday visits rose from 42 to 68 students after tutoring began.</qti-simple-choice><qti-simple-choice identifier="B">The library repainted the study room in a brighter color during spring break.</qti-simple-choice><qti-simple-choice identifier="C">Several tutors said they enjoyed helping younger students with homework.</qti-simple-choice><qti-simple-choice identifier="D">The tutoring flyers used the same logo as the summer reading program.</qti-simple-choice><qti-simple-choice identifier="E">The library closes one hour earlier on Sundays than it does on Saturdays.</qti-simple-choice></${qtiName}>`;
 }
 
 function itemIntro(identifier: string): string {
@@ -1284,7 +1284,7 @@ function itemIntro(identifier: string): string {
     "associate-reference":
       "A media-literacy item asks the student to connect a source detail with the reason it is useful.",
     "choice-reference":
-      "A civics item asks the student to choose the strongest evidence for a local-news claim.",
+      "A local newspaper reports that the library's weekend tutoring program improved attendance.",
     "drawing-reference":
       "A science item asks the student to annotate a field-study workflow diagram.",
     "extendedText-reference":

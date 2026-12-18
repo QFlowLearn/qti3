@@ -10,27 +10,44 @@ export const BASE_PLAYER_STYLES = `
 }
 
 .qti3-player {
-  --qti3-match-accent: #2f6fca;
-  --qti3-match-target-bg: #f5f6f7;
-  --qti3-match-target-border: #6f7782;
+  /* Public theme values inherit from the host. Resolve defaults inside each player. */
+  --qti3-ink: var(--qti3-text, light-dark(#202a38, #edf2fa));
+  --qti3-emphasis: var(--qti3-accent, light-dark(#165ea8, #93c5fd));
+  --qti3-ring: var(--qti3-focus, var(--qti3-emphasis));
+  --qti3-selection: var(--qti3-selected-bg, light-dark(#edf5ff, #183557));
+  --qti3-selection-text: var(--qti3-ink);
+  --qti3-line: var(--qti3-border, light-dark(#cad2dc, #657181));
+  --qti3-control-border-color: var(--qti3-input-border, light-dark(#788697, #94a3b8));
+  --qti3-control-surface: var(--qti3-surface, Canvas);
+  --qti3-control-surface-hover: var(--qti3-hover, light-dark(#f6f8fb, #283342));
+  --qti3-match-accent: var(--qti3-emphasis);
+  --qti3-match-target-bg: var(--qti3-control-surface-hover);
+  --qti3-match-target-border: var(--qti3-control-border-color);
+  --qti3-measure: var(--qti3-reading-width, 46rem);
+  --qti3-space: var(--qti3-spacing, 0.75rem);
+  --qti3-corner: var(--qti3-radius, 0.4375rem);
 
   display: grid;
   gap: 1rem;
   max-inline-size: 72rem;
-  font: 16px/1.45 system-ui, sans-serif;
+  font: var(--qti3-font-size, 1rem)/1.45 var(--qti3-font-family, system-ui, sans-serif);
+  color: var(--qti3-ink);
+  background: var(--qti3-control-surface);
 }
 
-@supports (color: light-dark(#000, #fff)) {
+@media (forced-colors: active) {
   .qti3-player {
-    --qti3-match-accent: light-dark(#2f6fca, #8ab4f8);
-    --qti3-match-target-bg: light-dark(#f5f6f7, #202124);
-    --qti3-match-target-border: light-dark(#6f7782, #9aa0a6);
+    --qti3-emphasis: Highlight;
+    --qti3-ring: Highlight;
+    --qti3-selection: Highlight;
+    --qti3-selection-text: HighlightText;
+    --qti3-ink: CanvasText;
   }
 }
 
 .qti3-interaction {
   display: grid;
-  gap: 0.75rem;
+  gap: var(--qti3-space);
   min-inline-size: 0;
   max-inline-size: 100%;
 }
@@ -79,6 +96,24 @@ export const BASE_PLAYER_STYLES = `
   text-wrap: balance;
 }
 
+.qti3-item-body > p,
+.qti3-item-prompt {
+  max-inline-size: var(--qti3-measure);
+  margin-block-end: var(--qti3-space);
+  font-size: 1.125em;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.qti3-interaction > h3 {
+  max-inline-size: var(--qti3-measure);
+  margin: 0 0 0.625rem;
+  font-size: var(--qti3-prompt-size, 1.375em);
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+
 .qti3-player .qti-hidden {
   display: none !important;
 }
@@ -92,12 +127,12 @@ export const BASE_PLAYER_STYLES = `
   display: flex;
   align-items: flex-start;
   gap: 0.5rem;
-  max-inline-size: min(100%, 42rem);
+  max-inline-size: min(100%, var(--qti3-measure));
   margin: 0;
   padding: 0.625rem 0.75rem;
   border: 1px solid #b42318;
   border-inline-start-width: 4px;
-  border-radius: 0.375rem;
+  border-radius: var(--qti3-corner);
   background: #fff3f0;
   color: #7a271a;
   font-weight: 650;
@@ -137,13 +172,13 @@ export const BASE_PLAYER_STYLES = `
 
 @supports (color: light-dark(#000, #fff)) {
   .qti3-player .qti3-validation-message {
-    border-color: light-dark(#b42318, #ffb4a8);
-    background: light-dark(#fff3f0, #3a1410);
+    border-color: var(--qti3-error, light-dark(#b42318, #ffb4a8));
+    background: var(--qti3-error-bg, light-dark(#fff3f0, #3a1410));
     color: light-dark(#7a271a, #ffd8d2);
   }
 
   .qti3-player .qti3-validation-message::before {
-    background: light-dark(#b42318, #ffb4a8);
+    background: var(--qti3-error, light-dark(#b42318, #ffb4a8));
     color: light-dark(#fff, #2b0b07);
   }
 }
@@ -215,16 +250,16 @@ qti-assessment-item-player[data-show-live-regions] .qti3-coordinate-output {
 
 .qti3-feedback-block {
   padding: 0.75rem;
-  border-inline-start: 4px solid Highlight;
-  background: Canvas;
+  border-inline-start: 4px solid var(--qti3-emphasis);
+  background: var(--qti3-feedback-bg, var(--qti3-control-surface-hover));
   color: CanvasText;
 }
 
 .qti3-feedback {
   margin-block-start: 1rem;
   padding: 0.75rem 1rem;
-  border-inline-start: 4px solid Highlight;
-  background: light-dark(#f8fafc, #1f2937);
+  border-inline-start: 4px solid var(--qti3-emphasis);
+  background: var(--qti3-feedback-bg, var(--qti3-control-surface-hover));
   color: CanvasText;
 }
 
@@ -246,7 +281,7 @@ qti-assessment-item-player[data-show-live-regions] .qti3-coordinate-output {
 .qti3-player select:focus-visible,
 .qti3-player input:focus-visible,
 .qti3-player textarea:focus-visible {
-  outline: 3px solid Highlight;
+  outline: 3px solid var(--qti3-ring);
   outline-offset: 2px;
 }
 

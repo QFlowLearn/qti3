@@ -13,7 +13,7 @@
 - Fidelity: exact
 - Scoring policy: automatic
 - Fallback: —
-- Golden SHA-256: `ecce2054c83ab96361e98d1bd35cd4a6c4659e07167fb8a4563dcbcf683d101b`
+- Golden SHA-256: `757183a7dac65e1e9b83bab315f8c9988906d8568a5c9eb57df9a7dd2b98b729`
 - Executed evidence: source-semantic, target-semantic, golden-fixture, reverse-migration, behavior, visible-content, assets, keyboard, accessibility
 
 ## `qti21-standard@1/custom`

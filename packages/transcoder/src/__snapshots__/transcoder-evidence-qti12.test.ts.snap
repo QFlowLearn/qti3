@@ -87,7 +87,7 @@ exports[`qti12-standard@1 evidence > transcodes choice 1`] = `
   <item ident="choice-reference" title="choice-reference">
 
     <presentation>
-      <material><mattext texttype="text/html">A civics item asks the student to choose the strongest evidence for a local-news claim. A local newspaper reports that the library's weekend tutoring program improved attendance. Which detail would best support that claim?</mattext></material>
+      <material><mattext texttype="text/html">A local newspaper reports that the library's weekend tutoring program improved attendance. Which detail would best support that claim?</mattext></material>
 
 
       <response_lid ident="RESPONSE" rcardinality="Single">

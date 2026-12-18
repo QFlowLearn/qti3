@@ -2,7 +2,7 @@ export const TEXT_PLAYER_STYLES = `
 .qti3-text-response {
   display: grid;
   gap: 0.4rem;
-  max-inline-size: 42rem;
+  max-inline-size: var(--qti3-measure);
 }
 
 .qti3-text-input,
@@ -10,9 +10,10 @@ export const TEXT_PLAYER_STYLES = `
   inline-size: 100%;
   box-sizing: border-box;
   padding: 0.55rem 0.65rem;
-  border: 1px solid CanvasText;
-  background: Canvas;
-  color: CanvasText;
+  border: 1px solid var(--qti3-control-border-color);
+  border-radius: var(--qti3-corner);
+  background: var(--qti3-control-surface);
+  color: var(--qti3-ink);
 }
 
 .qti3-textarea {

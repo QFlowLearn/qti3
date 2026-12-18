@@ -84,7 +84,7 @@ exports[`moodle-xml@1 evidence > transcodes choice 1`] = `
 <quiz>
   <question type="multichoice">
     <name><text>choice-reference</text></name>
-    <questiontext format="html"><text>&lt;p&gt;A civics item asks the student to choose the strongest evidence for a local-news claim.&lt;/p&gt;&lt;p&gt;A local newspaper reports that the library's weekend tutoring program improved attendance. Which detail would best support that claim?&lt;/p&gt;</text></questiontext>
+    <questiontext format="html"><text>&lt;p&gt;A local newspaper reports that the library's weekend tutoring program improved attendance.&lt;/p&gt;&lt;p&gt;Which detail would best support that claim?&lt;/p&gt;</text></questiontext>
     <generalfeedback format="html"><text></text></generalfeedback>
     <defaultgrade>1</defaultgrade>
     <penalty>0</penalty>

@@ -1,6 +1,6 @@
 # @longsightgroup/qti3-player
 
-Style-neutral web component player for QTI 3 assessment items.
+Themeable web component player for QTI 3 assessment items.
 
 This package renders one QTI item at a time, captures responses, validates responses,
 scores attempts through `@longsightgroup/qti3-core`, and emits host-readable state events.
@@ -9,6 +9,38 @@ The player presents the candidate view. A `qti-rubric-block` is rendered only wh
 space-separated `view` list includes `candidate`. Scorer, author, and other audience-only
 rubrics are omitted from the rendered DOM, including links and controls. This rendering
 rule does not redact the source XML; hosts control which source content they deliver.
+
+## Theme the player
+
+The player inherits the host’s `color-scheme`. Use `color-scheme: light dark` on
+the page to follow the system preference, or set `light` or `dark` on a themed
+container. Pair the page foreground and background with that setting.
+
+Set CSS custom properties on the player or a parent element. They apply again when
+the player loads a new item or restores an attempt. For example, a host can use
+its own typeface and a green selection treatment.
+
+```css
+qti-assessment-item-player {
+  --qti3-font-family: Georgia, serif;
+  --qti3-accent: light-dark(#075945, #8de0c2);
+  --qti3-selected-bg: light-dark(#edfffa, #143b34);
+  --qti3-radius: 0.5rem;
+}
+```
+
+| Purpose     | Properties                                                                              |
+| ----------- | --------------------------------------------------------------------------------------- |
+| Type        | `--qti3-font-family`, `--qti3-font-size`, `--qti3-prompt-size`                          |
+| Layout      | `--qti3-reading-width`, `--qti3-spacing`, `--qti3-radius`                               |
+| Surface     | `--qti3-text`, `--qti3-surface`, `--qti3-hover`, `--qti3-border`, `--qti3-input-border` |
+| Interaction | `--qti3-accent`, `--qti3-selected-bg`, `--qti3-focus`                                   |
+| Feedback    | `--qti3-feedback-bg`, `--qti3-error`, `--qti3-error-bg`                                 |
+
+The default reading width is 46rem. Multi-column activities and graphics can use
+more space. The player respects authored QTI presentation classes and uses system
+colors in forced-colors mode. Native controls retain browser styling. Set an
+explicit font stack when your site uses a custom typeface.
 
 ## Static test instructions for host delivery
 

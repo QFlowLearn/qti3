@@ -255,7 +255,10 @@ export function renderGraphicAssociateResponse(
     button.type = "button";
     button.className = "qti3-hotspot-button qti3-graphic-associate-hotspot";
     button.dataset.choiceIdentifier = choice.identifier;
-    button.textContent = hotspotDisplayLabel(choice, choices);
+    const label = document.createElement("span");
+    label.className = "qti3-hotspot-label";
+    label.textContent = hotspotDisplayLabel(choice, choices);
+    button.append(label);
     button.title = hotspotAccessibleLabel(choice, index);
     regions.choice(button, choice);
     button.setAttribute("aria-pressed", "false");

@@ -467,6 +467,7 @@ test.describe("player graphic interactions", () => {
   test("keeps drawing strokes visible in dark color scheme", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/");
+    await page.addStyleTag({ content: ":root {color-scheme: light dark}" });
     await loadFixture(page, "drawing");
 
     const player = page.locator("qti-assessment-item-player");
@@ -501,6 +502,7 @@ test.describe("player graphic interactions", () => {
   test("keeps drawing strokes visible under forced colors", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark", forcedColors: "active" });
     await page.goto("/");
+    await page.addStyleTag({ content: ":root {color-scheme: light dark}" });
     await loadFixture(page, "drawing");
 
     const surface = page.locator("qti-assessment-item-player .qti3-drawing-surface");

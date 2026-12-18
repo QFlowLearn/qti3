@@ -14,7 +14,7 @@ export const EXTENDED_TEXT_XHTML_PLAYER_STYLES = `
 
 .qti3-rich-text-editor:focus-visible,
 .qti3-rich-text-toolbar-button:focus-visible {
-  outline: 3px solid Highlight;
+  outline: 3px solid var(--qti3-ring);
   outline-offset: 2px;
 }
 

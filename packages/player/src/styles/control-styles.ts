@@ -1,10 +1,4 @@
 export const CONTROL_PLAYER_STYLES = `
-.qti3-player {
-  --qti3-control-border-color: color-mix(in srgb, CanvasText 34%, Canvas);
-  --qti3-control-surface: Canvas;
-  --qti3-control-surface-hover: color-mix(in srgb, CanvasText 5%, Canvas);
-}
-
 .qti3-reorder-item,
 .qti3-token-region,
 .qti3-pair-chip,
@@ -47,7 +41,7 @@ export const CONTROL_PLAYER_STYLES = `
 .qti3-choices-layout {
   --qti3-choices-container-width: 14rem;
   display: grid;
-  gap: 0.75rem;
+  gap: var(--qti3-space);
   align-items: start;
   inline-size: 100%;
   max-inline-size: 100%;
@@ -102,7 +96,7 @@ export const CONTROL_PLAYER_STYLES = `
 .qti3-order-sv-layout {
   --qti3-order-choices-container-width: 14rem;
   display: grid;
-  gap: 0.75rem;
+  gap: var(--qti3-space);
   align-items: start;
 }
 
@@ -167,8 +161,8 @@ export const CONTROL_PLAYER_STYLES = `
   min-block-size: 3rem;
   padding: 0.5rem;
   border: 1px dashed CanvasText;
-  background: Canvas;
-  color: CanvasText;
+  background: var(--qti3-control-surface);
+  color: var(--qti3-ink);
 }
 
 .qti3-order-target-slot[data-empty="false"] {
@@ -202,11 +196,11 @@ export const CONTROL_PLAYER_STYLES = `
   padding: 0.5rem;
   border: 0;
   background: transparent;
-  color: CanvasText;
+  color: var(--qti3-ink);
 }
 
 .qti3-drop-target {
-  outline: 3px solid Highlight;
+  outline: 3px solid var(--qti3-ring);
   outline-offset: 2px;
 }
 
@@ -225,13 +219,16 @@ export const CONTROL_PLAYER_STYLES = `
   justify-content: center;
   min-inline-size: 2.5rem;
   padding: 0.35rem 0.65rem;
-  border: 1px solid CanvasText;
-  background: Canvas;
-  color: CanvasText;
+  border: 1px solid var(--qti3-control-border-color);
+  border-radius: var(--qti3-corner);
+  background: var(--qti3-control-surface);
+  color: var(--qti3-ink);
   cursor: grab;
 }
 
 .qti3-reorder-handle {
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
   inline-size: 100%;
   justify-content: flex-start;
   text-align: start;
@@ -294,8 +291,9 @@ export const CONTROL_PLAYER_STYLES = `
 
 .qti3-token[aria-pressed="true"],
 .qti3-pair-chip {
-  background: Highlight;
-  color: HighlightText;
+  background: var(--qti3-selection);
+  color: var(--qti3-selection-text);
+  border-color: var(--qti3-emphasis);
 }
 
 .qti3-pair-list {
@@ -305,6 +303,8 @@ export const CONTROL_PLAYER_STYLES = `
 }
 
 .qti3-pair-chip {
+  border: 1px solid var(--qti3-emphasis);
+  border-radius: var(--qti3-corner);
   display: flex;
   align-items: center;
   gap: 0.5rem;

@@ -13,7 +13,7 @@
 - Fidelity: lossy
 - Scoring policy: unscored
 - Fallback: —
-- Golden SHA-256: `5252c638292be7ba1e0e17c333b1b7df7507d0a951944adc4287c01aac7191bf`
+- Golden SHA-256: `edcd13aa34e817a8616be6b414cff69f77146e805220641987bbd0f6008df52e`
 - Executed evidence: source-semantic, target-semantic, golden-fixture, reverse-migration-unsupported:qti2_response_processing_not_preserved, behavior, visible-content, assets, keyboard, accessibility
 
 ## `blackboard-question-banks@1/custom`

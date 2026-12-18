@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Player gallery · qti3</title>
+    <link rel="icon" href="./favicon.svg" />
+    <link rel="stylesheet" href="./src/gallery/gallery.css" />
+  </head>
+  <body>
+    <header>
+      <a href="./">qti3</a>
+      <h1>Player gallery</h1>
+      <button id="theme" aria-pressed="false" aria-label="Dark mode" title="Dark mode">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z" />
+        </svg>
+      </button>
+    </header>
+    <div class="layout">
+      <nav aria-label="Interactions">
+        <select id="picker" aria-label="Interaction"></select>
+        <div id="links"></div>
+      </nav>
+      <main>
+        <h2 id="current"></h2>
+        <div class="tools">
+          <div role="group" aria-label="Attempt preset">
+            <button data-preset="unanswered">Unanswered</button>
+            <button data-preset="answered">Answered</button>
+            <button data-preset="completed">Completed</button>
+          </div>
+          <div role="group" aria-label="Preview width">
+            <button data-width="desktop" title="Desktop" aria-label="Desktop">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="13" rx="2" />
+                <path d="M12 17v4M7 21h10" />
+              </svg>
+            </button>
+            <button data-width="mobile" title="Mobile" aria-label="Mobile">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="6" y="2" width="12" height="20" rx="2" />
+                <path d="M11 18h2" />
+              </svg>
+            </button>
+          </div>
+          <button id="reset" title="Reset response" aria-label="Reset response">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 4v6h6M3 10a9 9 0 1 1 2.3 8" />
+            </svg>
+          </button>
+        </div>
+        <p id="error" role="alert" hidden></p>
+        <div id="preview"></div>
+      </main>
+    </div>
+    <script type="module" src="./src/gallery/main.ts"></script>
+  </body>
+</html>

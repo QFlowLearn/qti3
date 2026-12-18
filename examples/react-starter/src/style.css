@@ -2,9 +2,11 @@
   font:
     1rem/1.55 system-ui,
     sans-serif;
-  color: #202124;
-  background: #f7f7f7;
-  color-scheme: light;
+  color-scheme: light dark;
+  --accent: light-dark(#165ea8, #93c5fd);
+  --line: light-dark(#788697, #78889c);
+  color: light-dark(#202a38, #edf2fa);
+  background: Canvas;
 }
 * {
   box-sizing: border-box;
@@ -13,7 +15,7 @@ body {
   margin: 0;
 }
 main {
-  max-inline-size: 70rem;
+  max-inline-size: 48rem;
   margin-inline: auto;
   padding: 2rem 1rem 3rem;
 }
@@ -27,16 +29,11 @@ h1 {
   text-wrap: balance;
 }
 a {
-  color: #165ea8;
+  color: var(--accent);
   text-underline-offset: 0.2em;
 }
 .project-name {
   font-weight: 600;
-}
-section {
-  padding: 1rem;
-  background: #fff;
-  border: 1px solid #81878d;
 }
 .actions {
   display: flex;
@@ -44,28 +41,34 @@ section {
   gap: 0.75rem;
   margin-block: 1.5rem 1rem;
 }
-button {
+qti-assessment-item-player {
+  display: block;
+  /* The published 0.13.4 player sets color-scheme inline. */
+  color-scheme: inherit !important;
+}
+.actions button {
+  border-radius: 0.4375rem;
   font: inherit;
-  color: #202124;
-  background: #fff;
+  color: inherit;
+  background: Canvas;
   padding: 0.6rem 0.9rem;
-  border: 1px solid #81878d;
+  border: 1px solid var(--line);
   cursor: pointer;
 }
-button:first-child {
-  color: #fff;
-  background: #165ea8;
-  border-color: #165ea8;
+.actions button:first-child {
+  color: Canvas;
+  background: var(--accent);
+  border-color: var(--accent);
 }
-button:hover:enabled {
+.actions button:hover:enabled {
   text-decoration: underline;
 }
-button:disabled {
+.actions button:disabled {
   opacity: 0.6;
   cursor: wait;
 }
 :focus-visible {
-  outline: 3px solid #165ea8;
+  outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
 .status {
@@ -80,13 +83,13 @@ pre {
   max-inline-size: 100%;
   overflow: auto;
   padding: 1rem;
-  background: #fff;
-  border: 1px solid #81878d;
+  background: light-dark(#f6f8fb, #1e2631);
+  border: 1px solid var(--line);
 }
 footer {
   max-inline-size: 72ch;
   margin-block-start: 2rem;
-  border-block-start: 1px solid #81878d;
+  border-block-start: 1px solid var(--line);
   padding-block-start: 1rem;
 }
 @media (max-width: 40rem) {
@@ -96,14 +99,13 @@ footer {
 }
 @media (forced-colors: active) {
   button,
-  section,
   pre,
   footer {
     border-color: CanvasText;
   }
 }
 
-section > h2 {
+main > section > h2 {
   font-size: 1.25rem;
   margin-block: 0 1rem;
 }

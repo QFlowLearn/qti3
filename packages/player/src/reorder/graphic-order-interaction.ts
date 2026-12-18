@@ -190,6 +190,12 @@ export function renderGraphicOrderResponse(
       button.dataset.selected = isSelected ? "true" : "false";
       button.setAttribute("aria-pressed", isSelected ? "true" : "false");
       button.dataset.order = isSelected ? String(index + 1) : "";
+      if (button.hasAttribute("aria-label")) {
+        button.setAttribute(
+          "aria-label",
+          isSelected ? `${button.title} ${index + 1}` : button.title,
+        );
+      }
       const badge = button.querySelector<HTMLElement>(".qti3-graphic-order-number");
       if (badge) badge.textContent = isSelected ? String(index + 1) : "";
     }
@@ -206,7 +212,7 @@ export function renderGraphicOrderResponse(
         label.type = "button";
         label.className = "qti3-token";
         label.dataset.choiceIdentifier = choice.identifier;
-        label.textContent = `${index + 1}. ${choiceLabel}`;
+        label.textContent = choiceLabel;
         label.setAttribute(
           "aria-label",
           orderedItemAccessibleName(messages, choiceLabel, index, currentChoices.length),
@@ -242,7 +248,10 @@ export function renderGraphicOrderResponse(
         const remove = removeButton(choiceLabel, messages);
         remove.addEventListener("click", () => removeHotspot(choice.identifier));
 
-        item.append(label, movePrevious, moveNext, remove);
+        const position = document.createElement("span");
+        position.setAttribute("aria-hidden", "true");
+        position.textContent = `${index + 1}.`;
+        item.append(position, label, movePrevious, moveNext, remove);
         return item;
       }),
     );
@@ -255,7 +264,7 @@ export function renderGraphicOrderResponse(
     button.dataset.choiceIdentifier = choice.identifier;
     button.title = hotspotAccessibleLabel(choice, index);
     regions.choice(button, choice);
-    button.setAttribute("aria-label", hotspotAccessibleLabel(choice, index));
+    if (choice.attributes["aria-label"]) button.setAttribute("aria-label", button.title);
     button.setAttribute("aria-pressed", "false");
     placeHotspotButton(button, choice, width, height);
     const text = document.createElement("span");
@@ -263,8 +272,7 @@ export function renderGraphicOrderResponse(
     text.textContent = hotspotDisplayLabel(choice, choices);
     const order = document.createElement("span");
     order.className = "qti3-graphic-order-number";
-    order.setAttribute("aria-hidden", "true");
-    button.append(text, order);
+    button.append(text, " ", order);
     button.addEventListener("click", () => chooseHotspot(choice));
     button.addEventListener("keydown", (event) => {
       if (event.key === "ArrowRight" || event.key === "ArrowDown") {

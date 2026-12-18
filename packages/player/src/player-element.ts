@@ -884,7 +884,6 @@ export class QtiAssessmentItemPlayer extends PlayerElementHost {
   private applyDefaultStyles(): void {
     this.style.color = "CanvasText";
     this.style.backgroundColor = "Canvas";
-    this.style.colorScheme = "light dark";
   }
 
   private validateResponses(requireScoredResponses?: boolean): QtiDiagnostic[] {

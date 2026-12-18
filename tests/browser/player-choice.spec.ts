@@ -9,7 +9,7 @@ test.describe("player choice interactions", () => {
       interactionFixtures[0];
     if (!fixture) throw new Error("Missing choice fixture.");
     const xml = fixture.xml.replace(
-      "<p>A civics item asks the student to choose the strongest evidence for a local-news claim.</p>",
+      "<p>A local newspaper reports that the library's weekend tutoring program improved attendance.</p>",
       "<qti-prompt>Which president resigned after Watergate?</qti-prompt>",
     );
 
@@ -36,11 +36,24 @@ test.describe("player choice interactions", () => {
     await expect(options.nth(0).locator(".qti3-choice-label")).toHaveText("A.");
     await expect(options.nth(1).locator(".qti3-choice-label")).toHaveText("B.");
 
+    await page.setViewportSize({ width: 390, height: 844 });
     const firstControl = await options.nth(0).locator("input").boundingBox();
     const firstLabel = await options.nth(0).locator(".qti3-choice-label").boundingBox();
     const firstText = await options.nth(0).locator(".qti3-choice-text").boundingBox();
     if (!firstControl || !firstLabel || !firstText) throw new Error("Missing choice layout boxes.");
     expect(firstControl.x).toBeLessThan(firstLabel.x);
     expect(firstLabel.x).toBeLessThan(firstText.x);
+    expect(firstText.height).toBeGreaterThan(firstLabel.height * 1.5);
+    expect(Math.abs(firstLabel.y - firstText.y)).toBeLessThan(2);
+    expect(
+      Math.abs(firstControl.y + firstControl.height / 2 - (firstLabel.y + firstLabel.height / 2)),
+    ).toBeLessThan(2);
+
+    const radio = options.first().getByRole("radio");
+    await radio.focus();
+    await page.keyboard.press("Space");
+    await expect(radio).toBeChecked();
+    await expect(options.first()).toHaveCSS("outline-style", "solid");
+    await expect(options.first()).toHaveCSS("background-color", "rgb(237, 245, 255)");
   });
 });

@@ -9,9 +9,9 @@ export const GRAPHIC_PLAYER_STYLES = `
 }
 
 button.qti3-hotspot-button[data-selected="true"] {
-  background: Highlight !important;
-  color: HighlightText !important;
-  outline: 3px solid Highlight;
+  background: var(--qti3-selection) !important;
+  color: var(--qti3-selection-text) !important;
+  outline: 3px solid var(--qti3-emphasis);
   outline-offset: 2px;
 }
 
@@ -167,6 +167,7 @@ button.qti3-hotspot-button[data-shape="circle"] {
 .qti3-graphic-associate-surface,
 .qti3-graphic-gap-match-surface,
 .qti3-graphic-order-surface {
+  box-sizing: border-box;
   position: relative;
   border: 1px solid CanvasText;
   background: Canvas;
@@ -192,14 +193,14 @@ button.qti3-hotspot-button[data-shape="circle"] {
 
 .qti3-graphic-associate-lines line,
 .qti3-graphic-sequence-lines line {
-  stroke: Highlight;
+  stroke: var(--qti3-emphasis);
   stroke-width: 4;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
 }
 
 .qti3-graphic-sequence-lines marker path {
-  fill: Highlight;
+  fill: var(--qti3-emphasis);
 }
 
 .qti3-graphic-associate-hotspot,
@@ -358,21 +359,37 @@ button.qti3-hotspot-button[data-shape="circle"] {
   }
 }
 
-.qti3-graphic-order-hotspot {
-  display: grid;
+button.qti3-graphic-associate-hotspot,
+button.qti3-graphic-order-hotspot {
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
-  gap: 0.15rem;
+  overflow-wrap: anywhere;
+  padding: 0.1rem;
   text-align: center;
 }
 
+/* A circular target can be narrower than a single word. Keep its authored hit area. */
+button.qti3-hotspot-button[data-shape="circle"] .qti3-hotspot-label {
+  inline-size: max-content;
+  max-inline-size: 6em;
+  background: var(--qti3-control-surface);
+  color: var(--qti3-ink);
+  border-radius: 0.25rem;
+  padding: 0.125rem;
+  pointer-events: none;
+}
+
 .qti3-graphic-order-number {
+  position: absolute;
+  inset-block-start: -0.85rem;
+  inset-inline-end: -0.85rem;
   display: grid;
   place-items: center;
   min-inline-size: 1.45rem;
   min-block-size: 1.45rem;
   border-radius: 999px;
-  background: Highlight;
-  color: HighlightText;
+  background: var(--qti3-emphasis);
+  color: var(--qti3-control-surface);
   font-weight: 700;
 }
 
@@ -383,7 +400,7 @@ button.qti3-hotspot-button[data-shape="circle"] {
 .qti3-graphic-order-list {
   display: grid;
   gap: 0.5rem;
-  padding-inline-start: 1.5rem;
+  padding-inline-start: 0;
   margin-block: 0.5rem 0;
 }
 
@@ -400,9 +417,14 @@ button.qti3-hotspot-button[data-shape="circle"] {
 }
 
 .qti3-graphic-order-item {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) repeat(3, auto);
   gap: 0.4rem;
   align-items: center;
+}
+
+.qti3-graphic-order-item .qti3-token {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 `.trim();

@@ -22,10 +22,10 @@ export const INLINE_CHOICE_PLAYER_STYLES = `
   min-block-size: 2rem;
   box-sizing: border-box;
   padding: 0.25rem 0.55rem;
-  border: 1px solid CanvasText;
-  border-radius: 0.25rem;
-  background: Canvas;
-  color: CanvasText;
+  border: 1px solid var(--qti3-control-border-color);
+  border-radius: var(--qti3-corner);
+  background: var(--qti3-control-surface);
+  color: var(--qti3-ink);
   text-align: start;
   cursor: pointer;
 }
@@ -46,7 +46,7 @@ export const INLINE_CHOICE_PLAYER_STYLES = `
 
 .qti3-inline-choice-trigger:focus-visible,
 .qti3-inline-choice-option:focus-visible {
-  outline: 3px solid Highlight;
+  outline: 3px solid var(--qti3-ring);
   outline-offset: 2px;
 }
 
@@ -76,10 +76,10 @@ export const INLINE_CHOICE_PLAYER_STYLES = `
   overflow: auto;
   box-sizing: border-box;
   padding: 0.25rem;
-  border: 1px solid CanvasText;
-  border-radius: 0.25rem;
-  background: Canvas;
-  color: CanvasText;
+  border: 1px solid var(--qti3-control-border-color);
+  border-radius: var(--qti3-corner);
+  background: var(--qti3-control-surface);
+  color: var(--qti3-ink);
   box-shadow: 0 6px 8px rgba(0, 0, 0, 0.18);
 }
 
@@ -92,7 +92,7 @@ export const INLINE_CHOICE_PLAYER_STYLES = `
   box-sizing: border-box;
   padding: 0.35rem 0.5rem;
   border-radius: 0.2rem;
-  color: CanvasText;
+  color: var(--qti3-ink);
   overflow-wrap: anywhere;
   cursor: pointer;
 }
@@ -103,8 +103,9 @@ export const INLINE_CHOICE_PLAYER_STYLES = `
 }
 
 .qti3-inline-choice-option[data-selected="true"] {
-  background: Highlight;
-  color: HighlightText;
+  background: var(--qti3-selection);
+  color: var(--qti3-selection-text);
+  box-shadow: inset 0 0 0 2px var(--qti3-emphasis);
 }
 
 .qti3-inline-choice-option img,

@@ -267,7 +267,7 @@ test.describe("player package loading", () => {
 
     await expect(page.locator("#file-summary")).toContainText("1 of 2");
     await expect(page.locator("qti-assessment-item-player")).toContainText(
-      "A civics item asks the student to choose the strongest evidence for a local-news claim.",
+      "A local newspaper reports that the library's weekend tutoring program improved attendance.",
     );
     await expect(page.locator("#debug-package")).toContainText('"status": "loaded"');
     await expect(page.locator("#debug-package")).toContainText('"items/choice.xml"');
@@ -328,7 +328,7 @@ test.describe("player package loading", () => {
     await expect(page.locator("#file-summary")).toContainText("1 of 3");
     await expect(page.locator("#file-summary")).toContainText("items/choice.xml");
     await expect(page.locator("qti-assessment-item-player")).toContainText(
-      "A civics item asks the student to choose the strongest evidence for a local-news claim.",
+      "A local newspaper reports that the library's weekend tutoring program improved attendance.",
     );
     await page.locator("#next-file").click();
     await expect(page.locator("#file-summary")).toContainText("2 of 3");
@@ -366,7 +366,7 @@ test.describe("player package loading", () => {
     await expect(page.locator("#file-summary")).toContainText("1 of 1");
     await expect(page.locator("#file-summary")).toContainText("items/choice.xml");
     await expect(page.locator("qti-assessment-item-player")).toContainText(
-      "A civics item asks the student to choose the strongest evidence for a local-news claim.",
+      "A local newspaper reports that the library's weekend tutoring program improved attendance.",
     );
   });
 
@@ -498,7 +498,7 @@ test.describe("player package loading", () => {
     await expect(page.locator("#file-summary")).toContainText("1 of 1");
     await expect(page.locator("#file-summary")).toContainText("items/choice.xml");
     await expect(page.locator("qti-assessment-item-player")).toContainText(
-      "A civics item asks the student to choose the strongest evidence for a local-news claim.",
+      "A local newspaper reports that the library's weekend tutoring program improved attendance.",
     );
   });
 

@@ -13,7 +13,7 @@
 - Fidelity: exact
 - Scoring policy: automatic
 - Fallback: —
-- Golden SHA-256: `4be0dddfc91cda3d603b13cad918f2b1cfe434000c6d615eea9aabb58789eb08`
+- Golden SHA-256: `b8059768f4b087b0425ddc868a550d5940e4e56efc74e0d005b3be68e88ca3ca`
 - Executed evidence: source-semantic, target-semantic, golden-fixture, reverse-migration, behavior, visible-content, assets, keyboard, accessibility
 
 ## `canvas-classic-quizzes@1/custom`

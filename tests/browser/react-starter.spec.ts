@@ -57,3 +57,26 @@ test("explains missing and invalid saved data and supports keyboard operation at
   });
   expect(violations).toEqual([]);
 });
+
+test("starter keeps the question and page readable when the system theme changes", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  const player = page.locator("qti-assessment-item-player");
+  await player.getByRole("radio").first().check();
+  await installAxe(page);
+  for (const scheme of ["dark", "light"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    const pageSurface = await page
+      .locator("html")
+      .evaluate((root) => getComputedStyle(root).backgroundColor);
+    await expect(player).toHaveCSS("background-color", pageSurface);
+    await expect(player.getByRole("heading")).toBeVisible();
+    const violations = await page.evaluate(async () => {
+      if (!window.axe) throw new Error("axe-core is missing.");
+      return (await window.axe.run(document.body)).violations;
+    });
+    expect(violations).toEqual([]);
+  }
+});

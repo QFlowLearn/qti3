@@ -47,6 +47,7 @@ export default defineConfig({
         integration: resolve(repoRoot, "examples/manual/integration.html"),
         library: resolve(repoRoot, "examples/manual/library.html"),
         "1edtech": resolve(repoRoot, "examples/manual/1edtech.html"),
+        gallery: resolve(repoRoot, "examples/manual/gallery.html"),
         "sv-gallery/index": galleryHtmlPath,
       },
     },

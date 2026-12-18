@@ -72,6 +72,29 @@ supports the open-standards direction used by
 [QFlowLearn's QTI 3 assessment platform](https://www.qflowlearn.com/standards/qti-3/).
 Product-specific authoring and delivery remain outside this repository.
 
+### Player gallery
+
+After building the workspace, run `pnpm dev:gallery` to open the interactive player
+gallery. Pick a synthetic interaction, switch between desktop and mobile widths,
+or toggle dark mode. The three presets load a fresh item, restore an example
+response, or complete an example attempt. To check keyboard focus, tab from
+Reset response into the player. A URL such as `/gallery.html#gapMatch` opens a
+specific interaction.
+
+Run `pnpm test:gallery` with Playwright Chromium installed. Each interaction is
+checked at both widths for reflow, keyboard access, response restoration and
+completion. The suite also runs axe on the answered dark theme. On macOS the
+suite compares the preview against five Chromium snapshots per width. System
+fonts and native controls differ by operating system, so Linux CI runs the
+behavior and accessibility checks without comparing macOS pixels.
+
+Inspect failures under `test-results/`. After reviewing an intentional visual
+change on macOS, regenerate only the affected snapshots, for example with
+`pnpm test:gallery --update-snapshots --grep "gallery choice at"`. Review the
+PNG changes under `tests/browser/player-gallery.spec.ts-snapshots/` and rerun
+without the update flag. See the [player theme properties](packages/player/README.md#theme-the-player)
+for host overrides.
+
 ## Help improve qti3
 
 [Report a compatibility problem](https://github.com/QFlowLearn/qti3/issues/new?template=compatibility.yml)

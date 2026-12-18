@@ -61,9 +61,10 @@ export const GAP_MATCH_PLAYER_STYLES = `
 .qti3-gap-button {
   min-inline-size: var(--qti3-gap-input-width, 8rem);
   min-block-size: 2.25rem;
-  border: 1px solid CanvasText;
-  background: Canvas;
-  color: CanvasText;
+  border: 1px solid var(--qti3-control-border-color);
+  border-radius: var(--qti3-corner);
+  background: var(--qti3-control-surface);
+  color: var(--qti3-text, CanvasText);
   text-align: start;
 }
 
