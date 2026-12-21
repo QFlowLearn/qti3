@@ -20,9 +20,6 @@ export const BASE_PLAYER_STYLES = `
   --qti3-control-border-color: var(--qti3-input-border, light-dark(#788697, #94a3b8));
   --qti3-control-surface: var(--qti3-surface, Canvas);
   --qti3-control-surface-hover: var(--qti3-hover, light-dark(#f6f8fb, #283342));
-  --qti3-match-accent: var(--qti3-emphasis);
-  --qti3-match-target-bg: var(--qti3-control-surface-hover);
-  --qti3-match-target-border: var(--qti3-control-border-color);
   --qti3-measure: var(--qti3-reading-width, 46rem);
   --qti3-space: var(--qti3-spacing, 0.75rem);
   --qti3-corner: var(--qti3-radius, 0.4375rem);
@@ -54,6 +51,7 @@ export const BASE_PLAYER_STYLES = `
 
 .qti3-item-body {
   display: block;
+  container-type: inline-size;
 }
 
 .qti3-catalog-request {
@@ -112,6 +110,14 @@ export const BASE_PLAYER_STYLES = `
   font-weight: 650;
   line-height: 1.35;
   letter-spacing: -0.02em;
+}
+
+@container (inline-size < 34rem) {
+  .qti3-interaction > h3 {
+    font-size: var(--qti3-prompt-size, 1.25em);
+    font-weight: 600;
+    margin-block-end: 0.25rem;
+  }
 }
 
 .qti3-player .qti-hidden {

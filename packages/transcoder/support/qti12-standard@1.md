@@ -109,7 +109,7 @@
 - Fidelity: exact
 - Scoring policy: automatic
 - Fallback: —
-- Golden SHA-256: `ddfe89c86890cccdf49d7b7a49b790647db17063eaec83877d7250150a4b938f`
+- Golden SHA-256: `8674892aa84186cb1b131a274cd1058b1c56edf76821620ddc2cf6f8b3e342e0`
 - Executed evidence: source-semantic, target-semantic, golden-fixture, reverse-migration-unsupported:qti12_response_processing_unsupported, behavior, visible-content, assets, keyboard, accessibility
 
 ## `qti12-standard@1/media`

@@ -30,12 +30,12 @@ Open the local URL that Vite prints. The starter uses published packages pinned 
 `package.json`, so you do not need to build qti3. You can also copy this directory
 into your own project and run the same two commands.
 
-Choose the attendance-records answer and select **Score response**. Expect `Score: 1`.
-Choose the repainting answer and score again. Expect `Score: 0`.
+Choose the attendance-records answer and select **Score response**. Expect `Score: 1 out of 1`.
+Choose the repainting answer and score again. Expect `Score: 0 out of 1`.
 
-To check restoration, select **Save attempt**. Reload the page, then select
-**Restore saved attempt**. The selected response and scored outcomes return.
-**Reset response** clears the current response without deleting the saved attempt.
+To check restoration, select **Save**. Reload the page, then select
+**Restore**. The selected response and scored outcomes return.
+**Reset** clears the current response without deleting the saved attempt.
 
 Use the same browser profile and origin to restore an attempt. An origin consists
 of the scheme, hostname, and port in the URL. Clearing site data deletes the saved

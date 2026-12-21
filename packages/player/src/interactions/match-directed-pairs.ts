@@ -11,6 +11,7 @@ export { directedPairKey, parseDirectedPair } from "./match-directed-pair-state.
 export type MatchDirectedPairSelection = MatchDirectedPairState & {
   pairList: HTMLUListElement;
   renderPairs: () => void;
+  numberFor: (pair: string) => number;
 };
 
 export function createMatchDirectedPairSelection(
@@ -21,14 +22,22 @@ export function createMatchDirectedPairSelection(
   targets: QtiChoice[],
   messages: PlayerMessageResolver,
   pairListAriaLabel: string,
-  afterPairsChange?: () => void,
+  afterPairsChange: () => void,
+  onListRemove: (pair: string, index: number) => void,
 ): MatchDirectedPairSelection {
+  // Numbers belong to the rendered attempt. Keep QTI response order and identifiers intact.
+  let numbers = new Map(selectedPairs.map((pair, index) => [pair, index + 1]));
+  let previousNumbers = numbers;
+  const numberFor = (pair: string) => numbers.get(pair)!;
+
   const list = createMatchDirectedPairList(
     pairListAriaLabel,
     messages,
     sources,
     targets,
     selectedPairs,
+    numberFor,
+    onListRemove,
   );
 
   const state = createMatchDirectedPairState({
@@ -37,16 +46,29 @@ export function createMatchDirectedPairSelection(
     selectedPairs,
     validationHost: list.pairList,
     onChanged: () => {
-      afterPairsChange?.();
-      list.render(state);
+      previousNumbers = numbers;
+      const current = new Set(selectedPairs);
+      numbers = new Map([...numbers].filter(([pair]) => current.has(pair)));
+      const used = new Set(numbers.values());
+      let next = 1;
+      for (const pair of current) {
+        if (numbers.has(pair)) continue;
+        while (used.has(next)) next++;
+        numbers.set(pair, next++);
+      }
+      afterPairsChange();
+      list.render();
     },
   });
 
-  const renderPairs = () => list.render(state);
-
   return {
     ...state,
+    numberFor,
+    undoChange() {
+      numbers = previousNumbers;
+      state.undoChange();
+    },
     pairList: list.pairList,
-    renderPairs,
+    renderPairs: list.render,
   };
 }

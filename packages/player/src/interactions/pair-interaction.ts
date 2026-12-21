@@ -95,7 +95,9 @@ export function renderPairResponse(
             label: targetChoice?.text || target,
           },
           messages,
-          onRemove: () => pairs.removePair(pair),
+          onRemove: () => {
+            pairs.removePair(pair);
+          },
         });
       }),
     );

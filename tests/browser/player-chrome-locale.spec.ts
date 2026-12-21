@@ -32,20 +32,28 @@ test.describe("player chrome locale", () => {
 
   test("localizes match pair remove labels from host catalog", async ({ page }) => {
     await page.goto("/");
-    await setPlayerMessageCatalog(page, spanishPlayerMessageCatalog);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await setPlayerMessageCatalog(page, {
+      ...spanishPlayerMessageCatalog,
+      strings: {
+        ...spanishPlayerMessageCatalog.strings,
+        matchRemovePair: "Eliminar pareja {index}",
+      },
+    });
     await loadFixture(page, "match");
 
     await assignMatch(page, "B", "G1");
     await expect(
-      page.locator("qti-assessment-item-player .qti3-pair-chip span").first(),
+      page.locator("qti-assessment-item-player .qti3-pair-chip-label").first(),
     ).toHaveText(
-      "Uncovered beds had more weeds by the third week. to Mulch helped reduce water loss from the soil.",
+      "Uncovered beds had more weeds by the third week.→Mulch helped reduce water loss from the soil.",
     );
-    await expect(
-      page.getByRole("button", {
-        name: "Eliminar Uncovered beds had more weeds by the third week. con Mulch helped reduce water loss from the soil.",
-      }),
-    ).toBeVisible();
+    const remove = page.getByRole("button", { name: "Eliminar pareja 1", exact: true });
+    await expect(remove).toHaveCount(3);
+    for (const button of await remove.all()) {
+      await expect(button).toBeVisible();
+      await expect(button).toHaveAttribute("title", "Eliminar pareja 1");
+    }
   });
 
   test("resolves language-of-interface from browser and attribute", async ({ page }) => {

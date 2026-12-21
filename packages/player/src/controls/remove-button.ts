@@ -7,11 +7,31 @@ export function removeButton(
   ariaLabelKey: "removePair" | "removeOrderedChoice" = "removePair",
 ): HTMLButtonElement {
   const safeLabel = label?.trim() || messages.message("remove");
+  return createRemoveButton(
+    messages.message(ariaLabelKey, { label: safeLabel }),
+    messages.message("remove"),
+  );
+}
+
+export function matchRemoveButton(
+  index: number,
+  messages: PlayerMessageResolver,
+  inline = false,
+): HTMLButtonElement {
+  const label = messages.message("matchRemovePair", { index });
+  return createRemoveButton(label, label, inline ? "qti3-match-clear" : undefined);
+}
+
+function createRemoveButton(
+  label: string,
+  title: string,
+  className = "qti3-icon-button qti3-remove-button",
+) {
   const button = document.createElement("button");
   button.type = "button";
-  button.className = "qti3-icon-button qti3-remove-button";
-  button.title = messages.message("remove");
-  button.setAttribute("aria-label", messages.message(ariaLabelKey, { label: safeLabel }));
+  button.className = className;
+  button.title = title;
+  button.setAttribute("aria-label", label);
   button.append(trashIcon());
   return button;
 }

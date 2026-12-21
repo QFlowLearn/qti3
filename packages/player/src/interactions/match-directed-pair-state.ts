@@ -17,13 +17,19 @@ export function parseDirectedPair(pair: string): [string, string] {
 }
 
 export type TogglePairResult =
-  | { accepted: true }
+  | { accepted: true; displaced: string[] }
   | { accepted: false; reason: "maximum" | "matchMax" };
 
+type PairPreview =
+  | { accepted: true; displaced: string[]; nextPairs: string[] }
+  | Extract<TogglePairResult, { accepted: false }>;
+
 export type MatchDirectedPairState = {
-  removePair: (pair: string) => void;
-  removePairsForSource: (source: QtiChoice) => void;
-  removePairsForTarget: (target: QtiChoice) => void;
+  undoChange: () => void;
+  removePair: (pair: string) => string[];
+  removePairsForSource: (source: QtiChoice) => string[];
+  removePairsForTarget: (target: QtiChoice) => string[];
+  previewPair: (source: QtiChoice, target: QtiChoice) => PairPreview;
   togglePair: (source: QtiChoice, target: QtiChoice) => TogglePairResult;
   pairFor: (source: QtiChoice, target: QtiChoice) => string;
 };
@@ -47,7 +53,9 @@ export function createMatchDirectedPairState(
     else update([...selectedPairs]);
   };
 
-  const finishMutation = () => {
+  let previousPairs: string[] | undefined;
+  const finishMutation = (previous?: string[]) => {
+    previousPairs = previous;
     onChanged?.();
     commit();
   };
@@ -58,74 +66,78 @@ export function createMatchDirectedPairState(
 
   const pairFor = (source: QtiChoice, target: QtiChoice) => directedPairKey(source, target);
 
-  const removePairFromArray = (pair: string): boolean => {
-    const index = selectedPairs.indexOf(pair);
-    if (index < 0) return false;
-    selectedPairs.splice(index, 1);
-    return true;
+  const removeWhere = (matches: (pair: string) => boolean) => {
+    const removed = selectedPairs.filter(matches);
+    if (!removed.length) return removed;
+    const previous = [...selectedPairs];
+    replacePairs(previous.filter((pair) => !matches(pair)));
+    finishMutation(previous);
+    return removed;
   };
 
-  const removePair = (pair: string) => {
-    if (removePairFromArray(pair)) finishMutation();
-  };
+  const removePair = (pair: string) => removeWhere((existing) => existing === pair);
+  const removePairsForSource = (source: QtiChoice) =>
+    removeWhere((pair) => pair.startsWith(`${source.identifier} `));
+  const removePairsForTarget = (target: QtiChoice) =>
+    removeWhere((pair) => pair.endsWith(` ${target.identifier}`));
 
-  const removePairsForSource = (source: QtiChoice) => {
-    let removed = false;
-    for (const existing of selectedPairs.filter((pair) =>
-      pair.startsWith(`${source.identifier} `),
-    )) {
-      removePairFromArray(existing);
-      removed = true;
+  const previewPair = (source: QtiChoice, target: QtiChoice): PairPreview => {
+    const pair = pairFor(source, target);
+    if (selectedPairs.includes(pair)) {
+      return {
+        accepted: true,
+        displaced: [pair],
+        nextPairs: selectedPairs.filter((entry) => entry !== pair),
+      };
     }
-    if (removed) finishMutation();
-  };
-
-  const removePairsForTarget = (target: QtiChoice) => {
-    let removed = false;
-    for (const existing of selectedPairs.filter((pair) => pair.endsWith(` ${target.identifier}`))) {
-      removePairFromArray(existing);
-      removed = true;
+    let nextPairs = interaction.responseCardinality === "single" ? [] : [...selectedPairs];
+    if (choiceMatchMaximum(source) === 1) {
+      nextPairs = nextPairs.filter((entry) => !entry.startsWith(`${source.identifier} `));
     }
-    if (removed) finishMutation();
+    if (choiceMatchMaximum(target) === 1) {
+      nextPairs = nextPairs.filter((entry) => !entry.endsWith(` ${target.identifier}`));
+    }
+    if (
+      maximum !== undefined &&
+      nextPairs.length >= maximum &&
+      interaction.responseCardinality !== "single"
+    ) {
+      return { accepted: false, reason: "maximum" };
+    }
+    nextPairs.push(pair);
+    if (
+      choiceMatchLimitExceeded(source, directedPairChoiceUseCount(source, nextPairs, "either")) ||
+      choiceMatchLimitExceeded(target, directedPairChoiceUseCount(target, nextPairs, "either"))
+    ) {
+      return { accepted: false, reason: "matchMax" };
+    }
+    const displaced = selectedPairs.filter((existing) => !nextPairs.includes(existing));
+    return { accepted: true, displaced, nextPairs };
   };
 
   const togglePair = (source: QtiChoice, target: QtiChoice): TogglePairResult => {
-    const pair = pairFor(source, target);
-    if (selectedPairs.includes(pair)) {
-      removePairFromArray(pair);
-    } else {
-      let nextPairs = interaction.responseCardinality === "single" ? [] : [...selectedPairs];
-      if (choiceMatchMaximum(source) === 1) {
-        nextPairs = nextPairs.filter((entry) => !entry.startsWith(`${source.identifier} `));
-      }
-      if (choiceMatchMaximum(target) === 1) {
-        nextPairs = nextPairs.filter((entry) => !entry.endsWith(` ${target.identifier}`));
-      }
-      if (
-        maximum !== undefined &&
-        nextPairs.length >= maximum &&
-        interaction.responseCardinality !== "single"
-      ) {
+    const result = previewPair(source, target);
+    if (!result.accepted) {
+      if (result.reason === "maximum" && maximum !== undefined)
         reportMaximumResponseExceeded(validationHost, interaction, maximum);
-        return { accepted: false, reason: "maximum" };
-      }
-      nextPairs.push(pair);
-      if (
-        choiceMatchLimitExceeded(source, directedPairChoiceUseCount(source, nextPairs, "either")) ||
-        choiceMatchLimitExceeded(target, directedPairChoiceUseCount(target, nextPairs, "either"))
-      ) {
-        return { accepted: false, reason: "matchMax" };
-      }
-      replacePairs(nextPairs);
+      return result;
     }
-    finishMutation();
-    return { accepted: true };
+    const previous = [...selectedPairs];
+    replacePairs(result.nextPairs);
+    finishMutation(previous);
+    return { accepted: true, displaced: result.displaced };
   };
 
   return {
+    undoChange() {
+      if (!previousPairs) return;
+      replacePairs(previousPairs);
+      finishMutation();
+    },
     removePair,
     removePairsForSource,
     removePairsForTarget,
+    previewPair,
     togglePair,
     pairFor,
   };

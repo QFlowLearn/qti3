@@ -109,7 +109,7 @@
 - Fidelity: exact
 - Scoring policy: automatic
 - Fallback: —
-- Golden SHA-256: `e59c9df5fd2bb0c02db92e82cde4f37c6ecf8cc44366d159ce359799089c37db`
+- Golden SHA-256: `aad168e853502776e4e7174d4226e26d7cf1db48a17b416d5013c3da49065050`
 - Executed evidence: source-semantic, target-semantic, golden-fixture, behavior, visible-content, assets, keyboard, accessibility
 
 ## `moodle-xml@1/media`

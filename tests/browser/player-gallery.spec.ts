@@ -51,7 +51,7 @@ for (const fixture of interactionFixtures) {
       await compare(preview, name + "-dark");
       if (width === "Desktop") await expectNoAxeViolationsOnPlayer(page, name);
       await dark.click();
-      await page.getByRole("button", { name: "Completed", exact: true }).click();
+      await page.getByRole("button", { name: /^Completed\b/ }).click();
       await expect(player).toHaveAttribute("data-status", "completed");
       await expect(
         player.locator("input:enabled, button:enabled, select:enabled, textarea:enabled"),
@@ -66,6 +66,8 @@ test("host theme follows the player across interactions and reset restores editi
 }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/gallery.html");
+  await expect(page.locator("qti-assessment-item-player")).toHaveCSS("color-scheme", "dark");
+  await page.getByRole("button", { name: "Dark mode" }).click();
   await expect(page.locator("qti-assessment-item-player")).toHaveCSS("color-scheme", "light");
   await page.addStyleTag({
     content: `
@@ -77,6 +79,7 @@ test("host theme follows the player across interactions and reset restores editi
     }`,
   });
   const preview = page.locator("#preview");
+  await page.getByRole("button", { name: "Answered", exact: true }).click();
   await page.getByRole("button", { name: "Completed" }).click();
   const radio = preview.getByRole("radio").first();
   await expect(radio).toBeDisabled();
@@ -93,4 +96,20 @@ test("host theme follows the player across interactions and reset restores editi
   await page.getByLabel("Interaction", { exact: true }).selectOption("choice");
   await expect(radio).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});
+
+test("Completed locks and scores the visitor’s answer without loading the example", async ({
+  page,
+}) => {
+  await page.goto("/gallery.html#choice");
+  const player = page.locator("qti-assessment-item-player");
+  const answer = player.getByRole("radio", { name: /^B\. The library/ });
+  await answer.check();
+  await page.getByRole("button", { name: "Completed" }).click();
+  await expect(answer).toBeChecked();
+  await expect(answer).toBeDisabled();
+  expect(await player.evaluate((el) => el.serialize()?.outcomes.SCORE)).toBe(0);
+  await page.getByRole("button", { name: "Unanswered" }).click();
+  await expect(answer).toBeEnabled();
+  await expect(player.getByRole("radio", { checked: true })).toHaveCount(0);
 });

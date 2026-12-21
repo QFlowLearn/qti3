@@ -109,7 +109,7 @@
 - Fidelity: lossy
 - Scoring policy: manual
 - Fallback: extended-text
-- Golden SHA-256: `6810f3a059366d35e431be5f09ad602f9e6d9cea932cd61b2b8686dac5c82c7b`
+- Golden SHA-256: `060a87076d328dc45582cf684b2104b51c3a6205377fdc2f457bb973aa58a711`
 - Executed evidence: source-semantic, target-semantic, golden-fixture, reverse-migration, behavior, visible-content, assets, keyboard, accessibility
 
 ## `brightspace-course-import@1/media`

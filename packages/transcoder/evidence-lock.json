@@ -238,7 +238,7 @@
     "fidelity": "lossy",
     "scoring": "manual",
     "fallback": "extended-text",
-    "sha256": "83851fd68170f08d178260c2ddeece681688c2759dc1b8a895621a40358dfdfe",
+    "sha256": "60c3bae9efd66377824808b5f019d8e0eff001ae8de4fb546c355f6e5cdd12fa",
     "evidence": [
       "source-semantic",
       "target-semantic",
@@ -634,7 +634,7 @@
     "fidelity": "lossy",
     "scoring": "manual",
     "fallback": "extended-text",
-    "sha256": "6810f3a059366d35e431be5f09ad602f9e6d9cea932cd61b2b8686dac5c82c7b",
+    "sha256": "060a87076d328dc45582cf684b2104b51c3a6205377fdc2f457bb973aa58a711",
     "evidence": [
       "source-semantic",
       "target-semantic",
@@ -1030,7 +1030,7 @@
     "fidelity": "exact",
     "scoring": "automatic",
     "fallback": "—",
-    "sha256": "c06a90c991de15b5ba6e0eb064e614ac80c56b56f4e665637459865c72588b15",
+    "sha256": "da80d712cceb4658e951c41cfeb17e059e805939e4e611266de8db08276d4b59",
     "evidence": [
       "source-semantic",
       "target-semantic",
@@ -1426,7 +1426,7 @@
     "fidelity": "exact",
     "scoring": "automatic",
     "fallback": "—",
-    "sha256": "c06a90c991de15b5ba6e0eb064e614ac80c56b56f4e665637459865c72588b15",
+    "sha256": "da80d712cceb4658e951c41cfeb17e059e805939e4e611266de8db08276d4b59",
     "evidence": [
       "source-semantic",
       "target-semantic",
@@ -1809,7 +1809,7 @@
     "fidelity": "exact",
     "scoring": "automatic",
     "fallback": "—",
-    "sha256": "e59c9df5fd2bb0c02db92e82cde4f37c6ecf8cc44366d159ce359799089c37db",
+    "sha256": "aad168e853502776e4e7174d4226e26d7cf1db48a17b416d5013c3da49065050",
     "evidence": [
       "source-semantic",
       "target-semantic",
@@ -2196,7 +2196,7 @@
     "fidelity": "exact",
     "scoring": "automatic",
     "fallback": "—",
-    "sha256": "ddfe89c86890cccdf49d7b7a49b790647db17063eaec83877d7250150a4b938f",
+    "sha256": "8674892aa84186cb1b131a274cd1058b1c56edf76821620ddc2cf6f8b3e342e0",
     "evidence": [
       "source-semantic",
       "target-semantic",
@@ -2592,7 +2592,7 @@
     "fidelity": "exact",
     "scoring": "automatic",
     "fallback": "—",
-    "sha256": "8d66eecc20b4d24c9487e0edf0da8fd509a3d9b8e9e818733d5296db6d7ad7dc",
+    "sha256": "6dceface57a15d493503c03dbaa2ea8777abd668eda0c000d4463765096394f8",
     "evidence": [
       "source-semantic",
       "target-semantic",
@@ -2988,7 +2988,7 @@
     "fidelity": "exact",
     "scoring": "automatic",
     "fallback": "—",
-    "sha256": "c4278f70142dfd6e5e369064b06f76ced189799ec028f5c48575e681a81701e0",
+    "sha256": "8866a4c1c5e7b8a76139797b9fcb85922afd494b6320754cc170c9018364dbbc",
     "evidence": [
       "source-semantic",
       "target-semantic",

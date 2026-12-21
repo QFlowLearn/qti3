@@ -25,10 +25,12 @@
       <main>
         <h2 id="current"></h2>
         <div class="tools">
-          <div role="group" aria-label="Attempt preset">
-            <button data-preset="unanswered">Unanswered</button>
-            <button data-preset="answered">Answered</button>
-            <button data-preset="completed">Completed</button>
+          <div role="group" aria-label="Attempt">
+            <button data-preset="unanswered" title="Start a fresh attempt">Unanswered</button>
+            <button data-preset="answered" title="Load an example answer">Answered</button>
+            <button data-preset="completed" title="Finish this attempt">
+              Completed <span id="match-progress"></span>
+            </button>
           </div>
           <div role="group" aria-label="Preview width">
             <button data-width="desktop" title="Desktop" aria-label="Desktop">

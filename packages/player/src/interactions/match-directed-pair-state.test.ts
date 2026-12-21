@@ -34,6 +34,24 @@ function validationHost(): { host: HTMLElement; events: CustomEvent[] } {
 }
 
 describe("createMatchDirectedPairState", () => {
+  it("undoes only the most recent addition and keeps earlier pairs in order", () => {
+    const selectedPairs: string[] = [];
+    const updates: unknown[] = [];
+    const state = createMatchDirectedPairState({
+      interaction: interaction({ attributes: { "max-associations": "2" } }),
+      update: (value) => updates.push(value),
+      selectedPairs,
+      validationHost: validationHost().host,
+    });
+    state.togglePair(choice("A"), choice("C"));
+    state.togglePair(choice("B"), choice("D"));
+    expect(selectedPairs).toEqual(["A C", "B D"]);
+    state.undoChange();
+    state.undoChange();
+    expect(selectedPairs).toEqual(["A C"]);
+    expect(updates).toEqual([["A C"], ["A C", "B D"], ["A C"]]);
+  });
+
   it("toggles directed pairs and commits the updated response", () => {
     const selectedPairs: string[] = [];
     const updates: unknown[] = [];

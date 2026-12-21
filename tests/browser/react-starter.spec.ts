@@ -10,12 +10,12 @@ test("scores responses and restores the saved answer and score after a reload", 
   const answer = page.getByRole("radio", { name: /^A\. Attendance records/ });
   await answer.check();
   await page.getByRole("button", { name: "Score response", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("Score: 1");
-  await page.getByRole("button", { name: "Save attempt", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Score: 1 out of 1");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Attempt saved in this browser");
   await page.reload();
   await expect(answer).not.toBeChecked();
-  await page.getByRole("button", { name: "Restore saved attempt", exact: true }).click();
+  await page.getByRole("button", { name: "Restore", exact: true }).click();
   await expect(answer).toBeChecked();
   await expect(page.getByRole("status")).toHaveText("Saved attempt restored.");
   await page.getByText("Inspect attempt JSON", { exact: true }).click();
@@ -27,20 +27,22 @@ test("scores responses and restores the saved answer and score after a reload", 
   expect(restored?.outcomes.SCORE).toBe(1);
   await page.getByRole("radio", { name: /^B\. The library repainted/ }).check();
   await page.getByRole("button", { name: "Score response", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("Score: 0");
+  await expect(page.getByRole("status")).toHaveText("Score: 0 out of 1");
 });
 
 test("explains missing and invalid saved data and supports keyboard operation at narrow widths", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Restore saved attempt", exact: true }).click();
+  await page.getByRole("button", { name: "Restore", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("No saved attempt in this browser.");
+  await page.getByRole("button", { name: "Score response" }).click();
+  await expect(page.getByRole("status")).toHaveText("Choose an answer before scoring.");
   // Exercise the real serialized-storage boundary with malformed data, not a storage mock.
   await page.evaluate(() =>
     localStorage.setItem("qti3-react-starter.attempt.v1", '{"schema":"unknown"}'),
   );
-  await page.getByRole("button", { name: "Restore saved attempt", exact: true }).click();
+  await page.getByRole("button", { name: "Restore", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("not valid for this question");
   const answer = page.getByRole("radio", { name: /^A\. Attendance records/ });
   await answer.focus();
@@ -79,4 +81,32 @@ test("starter keeps the question and page readable when the system theme changes
     });
     expect(violations).toEqual([]);
   }
+});
+
+test("phone actions stay in two equal columns before and after scoring", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto("/");
+  await page.getByRole("radio").first().check();
+  const buttons = page.locator(".actions button");
+  const checkGrid = async () => {
+    const boxes = await buttons.evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const { width, y, height, right } = node.getBoundingClientRect();
+        return { width, y, height, right };
+      }),
+    );
+    expect(new Set(boxes.map((box) => box.width)).size).toBe(1);
+    expect(new Set(boxes.map((box) => box.y)).size).toBe(2);
+    expect(boxes.every((box) => box.height >= 44 && box.right <= 320)).toBe(true);
+  };
+  const before = await buttons
+    .nth(2)
+    .evaluate((button) => button.getBoundingClientRect().top + window.scrollY);
+  await checkGrid();
+  await page.getByRole("button", { name: "Score response" }).click();
+  await expect(page.getByRole("status")).toHaveText("Score: 1 out of 1");
+  await checkGrid();
+  expect(
+    await buttons.nth(2).evaluate((button) => button.getBoundingClientRect().top + window.scrollY),
+  ).toEqual(before);
 });

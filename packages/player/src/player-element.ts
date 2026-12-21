@@ -79,6 +79,7 @@ import {
   cloneDiagnostics,
   errorView,
   maximumResponseDiagnostic,
+  minimumRequiredResponses,
   responseCount,
   validateItemResponses,
 } from "./player-validation.js";
@@ -917,7 +918,24 @@ export class QtiAssessmentItemPlayer extends PlayerElementHost {
   }
 
   private renderValidationMessages(): void {
-    syncValidationMessages(this, this.visibleValidationMessages());
+    const messages = this.visibleValidationMessages().map((diagnostic) => {
+      if (diagnostic.code !== "response.required") return diagnostic;
+      const interaction = this.loadedItem?.presentationInteractions.find(
+        (item) => item.responseIdentifier === diagnostic.path,
+      );
+      if (
+        interaction?.type !== "match" ||
+        interaction.attributes["data-min-selections-message"] !== undefined
+      )
+        return diagnostic;
+      return {
+        ...diagnostic,
+        message: this.playerMessages().message("matchMinimum", {
+          count: Math.max(1, minimumRequiredResponses(interaction)),
+        }),
+      };
+    });
+    syncValidationMessages(this, messages);
   }
 
   private clearValidationMessage(responseIdentifier: string): void {

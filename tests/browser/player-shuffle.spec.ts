@@ -63,7 +63,7 @@ for (const entry of cases) {
     expect(initial?.builtInVariables?.numAttempts).toBe(0);
     if (!initial) throw new Error("Expected state");
     if (entry.type === "match")
-      expect(await order(page, "target")).toEqual(["G1", "G3", "G2", "G4"]);
+      expect(await order(page, "target")).toEqual(["G3", "G4", "G1", "G2"]);
     if (entry.type === "associate") expect(await order(page, "target")).toEqual(entry.expected);
     if (entry.type === "gapMatch") expect(await order(page, "target")).toEqual(["G1", "G2"]);
     // A fresh player load and a different seed must reproduce the saved presentation.
@@ -244,7 +244,7 @@ test("shared-vocabulary order bank and tabular match use the same presentation",
       .first()
       .locator("button")
       .evaluateAll((buttons) => buttons.map((button) => button.dataset.targetIdentifier)),
-  ).toEqual(["G1", "G3", "G2", "G4"]);
+  ).toEqual(["G3", "G4", "G1", "G2"]);
   await expectNoAxeViolationsOnPlayer(page);
 });
 

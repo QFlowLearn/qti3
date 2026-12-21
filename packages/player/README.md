@@ -154,6 +154,7 @@ Example entries:
   "strings": {
     "remove": "Ta bort",
     "removePair": "Ta bort {label}",
+    "matchRemovePair": "Ta bort par {index}",
     "associationPairLabel": "{source} med {target}",
     "extendedTextCounter": "{count} av {expectedLength}",
     "sliderNoResponse": "Inget svar valt",
@@ -166,6 +167,26 @@ Example entries:
   "directions": { "up": "upp", "down": "ner", "left": "vänster", "right": "höger" }
 }
 ```
+
+Numbered Match controls use `matchRemovePair` with the visible pair number as `{index}`.
+Include this key when translating the inline controls, pair list and removal cue.
+When merging pairs leaves a source unmatched, `matchDisplacedSource` uses the previous
+pair number as `{index}` and the source text as `{source}`. During a merge preview,
+`matchCurrentProgress` receives the current label as `{result}`. The projected label
+uses `matchRemaining` with `{count}` and `{total}` when the source total is known.
+For shared warnings and counts without a total, `matchMergeResult` receives the projected label as `{result}`.
+Starting from a target shows the shared consequence above the source choices and
+announces it once on selection. Individual choices retain their specific action. During selection, inline
+removal stays available on the selected choice. Escape restores the other controls.
+Other association controls continue to use `removePair` with `{label}`.
+
+In a Match question with two choice banks, use Up and Down to move between choices.
+Enter or Space selects a choice and moves focus to the other bank. Select a second choice
+to finish the pair, or press Escape on a choice to cancel and return to the first choice.
+
+Ctrl+Z or Command+Z undoes the latest addition,
+removal or replacement from a focused Match button or disclosure. The shortcut leaves normal
+Tab navigation and text editing unchanged.
 
 Templates use `{placeholder}` names. For English-style singular/plural, use
 `messageKey.one` and `messageKey.other` (for example `associationsMade.one`). Languages

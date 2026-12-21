@@ -76,8 +76,8 @@ Product-specific authoring and delivery remain outside this repository.
 
 After building the workspace, run `pnpm dev:gallery` to open the interactive player
 gallery. Pick a synthetic interaction, switch between desktop and mobile widths,
-or toggle dark mode. The three presets load a fresh item, restore an example
-response, or complete an example attempt. To check keyboard focus, tab from
+or toggle dark mode. Unanswered starts fresh, Answered loads an example
+response, and Completed finishes the current attempt with your answers. To check keyboard focus, tab from
 Reset response into the player. A URL such as `/gallery.html#gapMatch` opens a
 specific interaction.
 

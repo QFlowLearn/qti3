@@ -59,13 +59,13 @@ header button,
   border-radius: 6px;
   background: transparent;
   cursor: pointer;
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 12px;
   justify-content: center;
 }
 header button,
 .tools button:has(svg) {
-  width: 38px;
+  width: 44px;
   padding: 0;
 }
 header button,
@@ -131,7 +131,7 @@ header button[aria-pressed="true"] {
   border-bottom: 1px solid var(--line);
 }
 .tools div {
-  gap: 2px;
+  gap: 4px;
 }
 .tools div + div {
   padding-right: 10px;
@@ -200,12 +200,16 @@ qti-assessment-item-player {
   .tools div + div {
     display: none;
   }
+  .tools {
+    padding: 6px 8px;
+    gap: 2px;
+  }
   .tools #reset {
     margin-left: auto;
   }
   .tools button {
     font-size: 0.8125rem;
-    padding: 0 5px;
+    padding: 0 4px;
   }
 }
 #current {
@@ -214,4 +218,19 @@ qti-assessment-item-player {
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+
+#match-progress:not(:empty) {
+  margin-inline-start: 0.4rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--accent);
+}
+@media (max-width: 23rem) {
+  .tools [data-preset="completed"] {
+    flex-direction: column;
+  }
+  #match-progress:not(:empty) {
+    margin-inline-start: 0;
+  }
 }

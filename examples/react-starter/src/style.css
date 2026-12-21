@@ -17,14 +17,15 @@ body {
 main {
   max-inline-size: 48rem;
   margin-inline: auto;
-  padding: 2rem 1rem 3rem;
+  padding: 1.5rem 1rem 2rem;
 }
 header {
-  max-inline-size: 72ch;
-  margin-block-end: 2rem;
+  margin-block-end: 1.5rem;
 }
 h1 {
-  font-size: 2rem;
+  margin: 0;
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
   line-height: 1.2;
   text-wrap: balance;
 }
@@ -32,14 +33,16 @@ a {
   color: var(--accent);
   text-underline-offset: 0.2em;
 }
-.project-name {
-  font-weight: 600;
+header p {
+  margin: 0.375rem 0 0;
+  color: light-dark(#49596d, #bdc8da);
 }
 .actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-block: 1.5rem 1rem;
+  display: grid;
+  grid-template-columns: auto auto 1fr auto auto;
+  align-items: center;
+  gap: 0.625rem;
+  margin-block: 1.25rem;
 }
 qti-assessment-item-player {
   display: block;
@@ -51,7 +54,8 @@ qti-assessment-item-player {
   font: inherit;
   color: inherit;
   background: Canvas;
-  padding: 0.6rem 0.9rem;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
   border: 1px solid var(--line);
   cursor: pointer;
 }
@@ -59,6 +63,10 @@ qti-assessment-item-player {
   color: Canvas;
   background: var(--accent);
   border-color: var(--accent);
+}
+.actions button:nth-child(2) {
+  border-color: transparent;
+  color: var(--accent);
 }
 .actions button:hover:enabled {
   text-decoration: underline;
@@ -72,8 +80,9 @@ qti-assessment-item-player {
   outline-offset: 3px;
 }
 .status {
-  min-block-size: 3rem;
-  max-inline-size: 72ch;
+  margin: 0;
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
 }
 summary {
   cursor: pointer;
@@ -93,8 +102,28 @@ footer {
   padding-block-start: 1rem;
 }
 @media (max-width: 40rem) {
+  main {
+    padding-top: 1rem;
+  }
+  header {
+    margin-block-end: 1rem;
+  }
   h1 {
-    font-size: 1.75rem;
+    font-size: 1.25rem;
+  }
+  header p {
+    font-size: 0.9375rem;
+  }
+  .actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-block: 1rem;
+  }
+  .actions button {
+    padding-inline: 0.25rem;
+  }
+  .status {
+    grid-column: 1/-1;
+    min-block-size: 1lh;
   }
 }
 @media (forced-colors: active) {
@@ -105,7 +134,10 @@ footer {
   }
 }
 
-main > section > h2 {
-  font-size: 1.25rem;
-  margin-block: 0 1rem;
+#question-heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }

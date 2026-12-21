@@ -825,7 +825,7 @@ exports[`moodle-xml@1 evidence > transcodes match 1`] = `
 <quiz>
   <question type="matching">
     <name><text>match-reference</text></name>
-    <questiontext format="html"><text>&lt;p&gt;A garden-data item asks the student to match observations with reasonable interpretations.&lt;/p&gt;&lt;p&gt;Match each observation from a community garden study with the most reasonable interpretation.&lt;/p&gt;&lt;p&gt;Match each prompt to an answer. Prompts: Mulched beds stayed moist two days longer after watering.; Uncovered beds had more weeds by the third week.; Beds near the fence received less afternoon sun.; The garden sign was repainted on Saturday.. Available answers: Mulch helped reduce water loss from the soil.; Bare soil may need more frequent weeding.; Light exposure was not identical across all beds.; This maintenance detail does not explain plant growth..&lt;/p&gt;</text></questiontext>
+    <questiontext format="html"><text>&lt;p&gt;Students recorded changes in a community garden over three weeks.&lt;/p&gt;&lt;p&gt;Match each observation with the most reasonable interpretation.&lt;/p&gt;&lt;p&gt;Match each prompt to an answer. Prompts: Mulched beds stayed moist two days longer after watering.; Uncovered beds had more weeds by the third week.; Beds near the fence received less afternoon sun.; The garden sign was repainted on Saturday.. Available answers: Light exposure was not identical across all beds.; Mulch helped reduce water loss from the soil.; This maintenance detail does not explain plant growth.; Bare soil may need more frequent weeding..&lt;/p&gt;</text></questiontext>
     <generalfeedback format="html"><text></text></generalfeedback>
     <defaultgrade>1</defaultgrade>
     <penalty>0</penalty>

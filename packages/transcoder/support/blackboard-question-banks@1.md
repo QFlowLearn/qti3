@@ -109,7 +109,7 @@
 - Fidelity: lossy
 - Scoring policy: manual
 - Fallback: extended-text
-- Golden SHA-256: `83851fd68170f08d178260c2ddeece681688c2759dc1b8a895621a40358dfdfe`
+- Golden SHA-256: `60c3bae9efd66377824808b5f019d8e0eff001ae8de4fb546c355f6e5cdd12fa`
 - Executed evidence: source-semantic, target-semantic, golden-fixture, reverse-migration, behavior, visible-content, assets, keyboard, accessibility
 
 ## `blackboard-question-banks@1/media`
