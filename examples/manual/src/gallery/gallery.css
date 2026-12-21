@@ -222,6 +222,12 @@ qti-assessment-item-player {
   color: var(--accent);
 }
 @media (max-width: 23rem) {
+  /* Leave room for the complete merge preview with wider system fonts. */
+  #preview:has(.qti3-match-selector) {
+    padding-inline: 0.5rem;
+    --qti3-font-size: 0.9375rem;
+  }
+
   .tools [data-preset="completed"] {
     flex-direction: column;
   }
