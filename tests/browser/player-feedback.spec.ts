@@ -144,6 +144,7 @@ test.describe("player feedback", () => {
 
     const feedback = page.locator("qti-assessment-item-player .qti3-feedback");
     await expect(feedback.locator("[role=group], [aria-label]")).toHaveCount(0);
+    await expect(feedback).toHaveCSS("border-width", "0px");
     await expect(feedback.locator(".qti3-feedback-title")).toHaveText("Answer explanation");
     await expect(feedback.locator("strong")).toHaveText("answer");
     await expect(feedback).toContainText("Correct answer.");
@@ -287,9 +288,9 @@ test.describe("player feedback", () => {
     await expect(
       page.locator('qti-assessment-item-player .qti3-printed-variable[data-identifier="SCORE"]'),
     ).toHaveText("1.00");
-    await expect(page.locator("qti-assessment-item-player .qti3-feedback-block")).toContainText(
-      "Body feedback is now visible.",
-    );
+    const block = page.locator("qti-assessment-item-player .qti3-feedback-block");
+    await expect(block).toContainText("Body feedback is now visible.");
+    await expect(block).toHaveCSS("border-width", "0px");
   });
 });
 

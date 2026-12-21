@@ -221,8 +221,8 @@ test.describe("player validation", () => {
     await expect(page.locator("#events")).toContainText("Select no more than one option.");
     const validationMessage = page.locator('[data-validation-for="RESPONSE"]');
     await expect(validationMessage).toHaveClass(/qti3-validation-message/);
-    await expect(validationMessage).toHaveCSS("border-left-width", "4px");
-    await expect(validationMessage).toHaveCSS("border-left-style", "solid");
+    await expect(validationMessage).toHaveCSS("border-width", "1px");
+    await expect(validationMessage).toHaveCSS("border-style", "solid");
     await expect(validationMessage).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     await expect(page.getByRole("checkbox", { name: "A" })).toHaveAttribute("aria-invalid", "true");
 

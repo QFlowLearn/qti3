@@ -62,7 +62,6 @@
   padding-block-start: 1rem;
 }
 .guide-outline {
-  border-inline-start: 1px solid var(--line);
   padding-inline-start: 1.5rem;
 }
 .guide-outline h2 {
@@ -95,7 +94,6 @@
     padding-block: 2rem;
   }
   .guide-outline {
-    border-inline-start: 0;
     border-block-start: 1px solid var(--line);
     padding-inline-start: 0;
     padding-block-start: 1.5rem;

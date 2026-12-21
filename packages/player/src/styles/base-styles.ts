@@ -137,7 +137,6 @@ export const BASE_PLAYER_STYLES = `
   margin: 0;
   padding: 0.625rem 0.75rem;
   border: 1px solid #b42318;
-  border-inline-start-width: 4px;
   border-radius: var(--qti3-corner);
   background: #fff3f0;
   color: #7a271a;
@@ -165,7 +164,6 @@ export const BASE_PLAYER_STYLES = `
   max-inline-size: 24rem;
   margin-inline: 0.25rem;
   padding: 0.25rem 0.5rem;
-  border-inline-start-width: 3px;
   vertical-align: baseline;
   font-size: 0.9375rem;
 }
@@ -256,7 +254,7 @@ qti-assessment-item-player[data-show-live-regions] .qti3-coordinate-output {
 
 .qti3-feedback-block {
   padding: 0.75rem;
-  border-inline-start: 4px solid var(--qti3-emphasis);
+  border-radius: var(--qti3-corner);
   background: var(--qti3-feedback-bg, var(--qti3-control-surface-hover));
   color: CanvasText;
 }
@@ -264,7 +262,7 @@ qti-assessment-item-player[data-show-live-regions] .qti3-coordinate-output {
 .qti3-feedback {
   margin-block-start: 1rem;
   padding: 0.75rem 1rem;
-  border-inline-start: 4px solid var(--qti3-emphasis);
+  border-radius: var(--qti3-corner);
   background: var(--qti3-feedback-bg, var(--qti3-control-surface-hover));
   color: CanvasText;
 }

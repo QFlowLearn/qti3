@@ -66,6 +66,11 @@ test("host theme follows the player across interactions and reset restores editi
 }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/gallery.html");
+  const current = page.locator("#links a[aria-current]");
+  await expect(current).toHaveText("Choice");
+  await expect(current).toHaveCSS("box-shadow", "none");
+  await expect(current).toHaveCSS("border-width", "0px");
+  await expect(current).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(page.locator("qti-assessment-item-player")).toHaveCSS("color-scheme", "dark");
   await page.getByRole("button", { name: "Dark mode" }).click();
   await expect(page.locator("qti-assessment-item-player")).toHaveCSS("color-scheme", "light");
@@ -90,6 +95,8 @@ test("host theme follows the player across interactions and reset restores editi
   await expect(radio).toBeEnabled();
   await expect(radio).not.toBeChecked();
   await page.getByRole("link", { name: "Extended text" }).click();
+  await expect(current).toHaveText("Extended text");
+  await expect(current).toHaveCSS("box-shadow", "none");
   await expect(preview.getByRole("textbox")).toHaveCSS("border-radius", "12px");
   await expect(preview.getByRole("heading")).toHaveCSS("font-size", "24px");
   await page.setViewportSize({ width: 360, height: 800 });

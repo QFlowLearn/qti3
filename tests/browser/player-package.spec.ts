@@ -62,7 +62,7 @@ test.describe("player package loading", () => {
       ).loadXml(itemXml, {
         resolveStylesheet: (stylesheet) => ({
           href: `data:text/css,${encodeURIComponent(
-            ".qti3-extra-evidence { border-left: 6px solid rgb(12, 34, 56); padding-left: 4px; }",
+            ".qti3-extra-evidence { border: 6px solid rgb(12, 34, 56); padding-left: 4px; }",
           )}`,
           type: stylesheet.type,
           media: stylesheet.media,
@@ -80,7 +80,7 @@ test.describe("player package loading", () => {
     await expect
       .poll(async () =>
         page.locator("qti-assessment-item-player .qti3-extra-evidence").evaluate((element) => {
-          return getComputedStyle(element).borderLeftWidth;
+          return getComputedStyle(element).borderTopWidth;
         }),
       )
       .toBe("6px");
@@ -99,7 +99,7 @@ test.describe("player package loading", () => {
 </qti-assessment-item>`,
         "styles/item.css": `
 .qti3-package-stylesheet-evidence {
-  border-left: 7px solid rgb(23, 45, 67);
+  border: 7px solid rgb(23, 45, 67);
   padding-left: 5px;
 }
 `,
@@ -124,7 +124,7 @@ test.describe("player package loading", () => {
         page
           .locator("qti-assessment-item-player .qti3-package-stylesheet-evidence")
           .evaluate((element) => {
-            return getComputedStyle(element).borderLeftWidth;
+            return getComputedStyle(element).borderTopWidth;
           }),
       )
       .toBe("7px");
@@ -158,7 +158,7 @@ test.describe("player package loading", () => {
     await expect
       .poll(async () =>
         page.locator("qti-assessment-item-player .qti3-extra-evidence").evaluate((element) => {
-          return getComputedStyle(element).borderLeftWidth;
+          return getComputedStyle(element).borderTopWidth;
         }),
       )
       .toBe("0px");

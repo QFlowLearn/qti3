@@ -18,6 +18,7 @@ Precise, inspectable, and practical. The interface should feel like a maintained
 
 ## Anti-references
 
+- Decorative left-edge stripes on navigation, selections, notices, feedback or other content. Use spacing, text weight, background color or a uniform outline. Avoid recreating the stripe with inset shadows or pseudo-elements.
 - A glossy SaaS landing page that hides technical boundaries behind marketing claims.
 - A terminal-themed developer site that uses monospace styling as a substitute for information design.
 - A component gallery with attractive screenshots but no runnable behavior or evidence.

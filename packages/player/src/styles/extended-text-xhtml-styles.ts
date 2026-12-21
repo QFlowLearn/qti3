@@ -40,7 +40,6 @@ export const EXTENDED_TEXT_XHTML_PLAYER_STYLES = `
 }
 
 .qti3-rich-text-toolbar-group + .qti3-rich-text-toolbar-group {
-  border-inline-start: 1px solid CanvasText;
   padding-inline-start: 0.25rem;
   margin-inline-start: 0.25rem;
 }

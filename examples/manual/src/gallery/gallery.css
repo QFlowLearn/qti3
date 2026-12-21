@@ -47,8 +47,6 @@ header a {
 h1 {
   font-size: 1rem;
   font-weight: 600;
-  padding-left: 18px;
-  border-left: 1px solid var(--line);
 }
 header button,
 .tools button,
@@ -117,9 +115,6 @@ header button[aria-pressed="true"] {
   background: var(--wash);
   color: var(--accent);
   font-weight: 650;
-}
-#links a[aria-current] {
-  box-shadow: inset 3px 0 var(--accent);
 }
 #picker {
   display: none;

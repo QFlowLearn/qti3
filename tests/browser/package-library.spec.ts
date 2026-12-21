@@ -276,7 +276,7 @@ test("a fresh page restores every byte, full item models, images, styles, and re
       "images/square.svg":
         '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="navy"/></svg>',
       "styles/item.css":
-        ".saved-evidence { border-left: 7px solid rgb(23, 45, 67); padding-left: 5px; }",
+        ".saved-evidence { border: 7px solid rgb(23, 45, 67); padding-left: 5px; }",
       "metadata/unrendered.xml":
         "<metadata><author>Example author</author><note>Preserved but not rendered</note></metadata>",
       "unused.bin": Buffer.from([0, 255, 128, 31, 13, 10]),
@@ -375,7 +375,7 @@ test("a fresh page restores every byte, full item models, images, styles, and re
     .poll(() =>
       reopened
         .locator(".saved-evidence")
-        .evaluate((element) => getComputedStyle(element).borderLeftWidth),
+        .evaluate((element) => getComputedStyle(element).borderTopWidth),
     )
     .toBe("7px");
   await reopened.getByRole("radio", { name: "A. Two", exact: true }).check();
@@ -602,7 +602,7 @@ for (const harness of [
       resources: [qtiItemResource("choice", "items/choice.xml", ["styles/local.css"])],
       files: {
         "items/choice.xml": xml,
-        "styles/local.css": ".qti3-prompt { border-left: 3px solid blue; }",
+        "styles/local.css": ".qti3-prompt { border: 3px solid blue; }",
       },
     });
     const externalRequests: string[] = [];

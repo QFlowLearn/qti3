@@ -107,7 +107,6 @@ export const MATCH_PAIR_PLAYER_STYLES = `
 
 @container (inline-size < 37rem) {
   .qti3-match-actions {
-    position: relative;
     display: grid;
     align-items: center;
     border: 2px solid var(--qti3-emphasis);
@@ -115,14 +114,6 @@ export const MATCH_PAIR_PLAYER_STYLES = `
     border-start-end-radius: var(--qti3-corner);
     border-end-end-radius: var(--qti3-corner);
     background: var(--qti3-selection);
-  }
-  .qti3-match-actions::before {
-    content: "";
-    position: absolute;
-    inset-block: 0.625rem;
-    inset-inline-start: 0;
-    border-inline-start: 1px solid color-mix(in srgb, var(--qti3-emphasis) 32%, transparent);
-    pointer-events: none;
   }
   .qti3-match-option > .qti3-token[data-paired][aria-pressed="true"]:has(+ .qti3-match-actions) {
     border-start-end-radius: 0;
