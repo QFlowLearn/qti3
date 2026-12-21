@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.14.0 - 2026-12-21
+
+### Added
+
+- Explore synthetic items in the [player gallery](https://qflowlearn.github.io/qti3/gallery.html)
+  at desktop and mobile widths, in light and dark themes. The gallery includes keyboard,
+  accessibility and visual regression checks.
+- Try the [React starter](https://qflowlearn.github.io/qti3/starter/) to render and score
+  an item, save an attempt in the browser and restore it after a reload. Search the
+  [integration guides](https://qflowlearn.github.io/qti3/integration.html) for runnable examples.
+- Edit Match responses from either group with stable pair numbers, keyboard navigation,
+  removal controls and one-step Undo. Preview the resulting count and displaced observation
+  before merging two pairs. Screen readers receive a shared warning once per selection.
+
+### Changed
+
+- The player uses shared theme variables and responsive prompt spacing. The React starter
+  and gallery follow the system color scheme, and the gallery supports a manual theme override.
+- **Completed** finishes the visitor’s current gallery response. Match review groups paired
+  items together and identifies unmatched choices. **Answered** loads a sample response.
+- Updated the synthetic matching item, shuffled fixture, visual baselines and transcoder
+  evidence for the new example.
+
+### Fixed
+
+- Compare numeric tolerance boundaries using exact decimal arithmetic, resolve built-in
+  response templates by identifier and reject template constraints inside conditional branches.
+- Include the prompt in the accessible name of inline choices and keep Match validation
+  messages localizable while respecting item-specific wording.
+
 ## 0.13.4 - 2026-11-05
 
 ### Added

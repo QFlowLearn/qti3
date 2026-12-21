@@ -5,6 +5,7 @@ a native Web Component player, optional React and Preact adapters, and tools for
 older QTI content. The core engine and CLI have zero third-party runtime dependencies.
 
 **[Try the live demo](https://qflowlearn.github.io/qti3/)** ·
+**[Explore the player gallery](https://qflowlearn.github.io/qti3/gallery.html)** ·
 **[Use in your app](https://qflowlearn.github.io/qti3/integration.html)** ·
 **[Try item conversion](https://qflowlearn.github.io/qti3/convert.html)**
 
@@ -74,12 +75,22 @@ Product-specific authoring and delivery remain outside this repository.
 
 ### Player gallery
 
-After building the workspace, run `pnpm dev:gallery` to open the interactive player
-gallery. Pick a synthetic interaction, switch between desktop and mobile widths,
-or toggle dark mode. Unanswered starts fresh, Answered loads an example
-response, and Completed finishes the current attempt with your answers. To check keyboard focus, tab from
-Reset response into the player. A URL such as `/gallery.html#gapMatch` opens a
-specific interaction.
+[Try the matching example](https://qflowlearn.github.io/qti3/gallery.html#match)
+to explore the [0.14.0 changes](CHANGELOG.md#0140---2026-12-21). Choose **Answered** to
+load four pairs, then select an observation. Each conflicting interpretation shows
+which observation would lose its match and how many pairs would remain. Start with
+an interpretation instead to see the shared warning above the observations.
+
+- Use Up and Down to move within a group. Enter or Space selects a choice and moves
+  focus to the other group. Escape cancels a pending selection.
+- Use **Undo**, Ctrl+Z or Command+Z to reverse the last change while editing.
+- Choose **Completed** to finish your own response and review matched and unmatched
+  items. **Unanswered** starts a fresh attempt.
+
+After building the workspace, run `pnpm dev:gallery` to explore the same examples
+locally. Switch between desktop and mobile widths or toggle dark mode. To check
+keyboard focus, tab from **Reset response** into the player. Each interaction has
+a direct link, such as [Gap Match](https://qflowlearn.github.io/qti3/gallery.html#gapMatch).
 
 Run `pnpm test:gallery` with Playwright Chromium installed. Each interaction is
 checked at both widths for reflow, keyboard access, response restoration and
