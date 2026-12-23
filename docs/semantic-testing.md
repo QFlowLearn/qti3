@@ -50,6 +50,11 @@ They do not establish complete QTI conformance or replace browser, schema, and e
   The independent tables cover QTI 1.2 additive and subtractive points, QTI 2.1 and 2.2
   bounded penalties and exact matches. Both repair policies must retain grades through both
   standard export profiles and refuse unsupported control flow.
+- [Vendor scoring](../packages/migrator/src/vendor-scoring.test.ts) verifies Canvas
+  percentage conversion and Moodle multiple-answer grading against explicit grades and
+  maxima, including zero-point items, fractional marks, deductions, and rounded weights.
+  Each exchange checks QTI 2.1 and 2.2 with both repair policies. Moodle expectations
+  follow [the multiple-answer grader](https://github.com/moodle/moodle/blob/MOODLE_405_STABLE/question/type/multichoice/question.php#L486-L495).
 - Fractional choice and point mappings exercise inclusive tolerance endpoints and a decimal
   rounding tie. The same selected answers must earn the same score in different orders, both
   before and after JSON restoration. Mapping and sum operators add finite values in common
@@ -88,6 +93,7 @@ It remains part of the full release check; Node sequences make no DOM claim.
 `pnpm check:semantic-mutations /tmp/semantic-mutations.json` first requires every pilot test
 in a temporary source copy to pass. It then makes the following changes one at a time.
 
+- discard an unknown vendor scale, drop a Moodle deduction or scale mapped points twice
 - grade an ordered response as an unordered set
 - assign one point to every correct directed pair
 - limit a restored QTI 2.1 gap-match response to one pair
@@ -155,7 +161,7 @@ found, even if generation also detects it.
 
 The bounded pilots deliberately do not model all session behavior. Extend them with independent
 models for compound adaptive feedback triggers. Extend migration coverage to
-vendor-specific point scales and composite scoring programs. Register new precise spec claims
+composite scoring programs and additional vendor-specific point scales. Register new precise spec claims
 in the existing conformance ledger rather than creating a second support catalog. Review expected behavior
 separately from implementation changes; automated generation cannot establish that its oracle
 is correct.

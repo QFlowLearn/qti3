@@ -86,7 +86,15 @@ export function migrateMoodleXmlToQti3(
   }
 }
 function readPoints(question: XmlElement, issues: LmsIssue[]): number | undefined {
-  const node = field(question, "defaultgrade");
+  const grades = childElements(question).filter((node) => localName(node) === "defaultgrade");
+  if (grades.length > 1) {
+    issues.push({
+      code: "LMS_SCORING_REVIEW",
+      message: "Multiple defaultgrade fields make the source mark ambiguous.",
+    });
+    return undefined;
+  }
+  const node = grades[0];
   if (!node) return 1;
   const raw = text(node);
   const value = Number(raw);
@@ -100,16 +108,28 @@ function readPoints(question: XmlElement, issues: LmsIssue[]): number | undefine
   return value;
 }
 function fraction(answer: XmlElement, issues: LmsIssue[]): number {
-  const raw = attr(answer, "fraction");
+  const raw = attr(answer, "fraction")?.trim() ?? null;
   const value = raw === null ? NaN : Number(raw);
-  if (raw === null || raw.trim() === "" || !Number.isFinite(value)) {
+  if (raw === null || !/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw) || !Number.isFinite(value)) {
     issues.push({
       code: "LMS_SCORING_REVIEW",
       message: "An answer has no finite source fraction.",
     });
     return 0;
   }
-  return value / 100;
+  return Number(raw + "e-2");
+}
+// Multiply the decimal operands before converting back to a QTI float.
+// Binary multiplication can otherwise leave residual credit after a deduction.
+function scaledPoints(points: number, weight: number): number {
+  function decimal(value: number) {
+    const [mantissa, exponent] = value.toExponential().split("e");
+    const [whole, digits = ""] = mantissa!.split(".");
+    return { units: BigInt(whole + digits), exponent: Number(exponent) - digits.length };
+  }
+  const mark = decimal(points);
+  const share = decimal(weight);
+  return Number(`${mark.units * share.units}e${mark.exponent + share.exponent}`);
 }
 function convertQuestion(
   question: XmlElement,
@@ -123,19 +143,34 @@ function convertQuestion(
   const shuffle = ["true", "1"].includes(fieldText(question, "shuffleanswers"));
   if (type === "cloze") return convertCloze(question, base, issues);
   if (points === undefined) return undefined;
-  if (type === "multichoice")
-    return choice(
-      base,
-      answers.map((answer) => ({
-        value: text(answer),
-        contentHtml: readField(answer, files, issues),
-        fraction: fraction(answer, issues),
+  if (type === "multichoice") {
+    const options = answers.map((answer) => ({
+      value: text(answer),
+      contentHtml: readField(answer, files, issues),
+      fraction: fraction(answer, issues),
+    }));
+    const single = !["false", "0"].includes(fieldText(question, "single"));
+    if (single) return choice(base, options, true, points, shuffle, issues);
+    const positive = options.reduce((sum, option) => sum + Math.max(0, option.fraction), 0);
+    // Allow rounded exported thirds, but never replace the authored fractions.
+    if (Math.abs(positive - 1) > 0.000001 || options.some((o) => Math.abs(o.fraction) > 1)) {
+      issues.push({
+        code: "LMS_SCORING_REVIEW",
+        message:
+          "Multiple-choice fractions must be within ±100% and positive weights must total 100%.",
+      });
+      return undefined;
+    }
+    return choice(base, options, false, points, shuffle, issues, {
+      defaultValue: 0,
+      lowerBound: 0,
+      upperBound: points,
+      entries: options.map((option, index) => ({
+        mapKey: `OPTION_${index + 1}`,
+        mappedValue: scaledPoints(points, option.fraction),
       })),
-      !["false", "0"].includes(fieldText(question, "single")),
-      points,
-      shuffle,
-      issues,
-    );
+    });
+  }
   if (type === "truefalse")
     return choice(
       base,

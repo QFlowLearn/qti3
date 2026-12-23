@@ -65,6 +65,11 @@ function prepareScoringProgram(
     kind === "choice" &&
     (questionType === "multiple_choice_question" || questionType === "true_false_question");
   const points = qti12MetadataField(item, "points_possible")?.trim();
+  const pointFields = findAllDescendantsByLocalName(item, "qtimetadatafield").filter(
+    (field) => textOf(findDescendantByLocalName(field, "fieldlabel")).trim() === "points_possible",
+  );
+  if (pointFields.length > 1 || (pointFields.length === 1 && points === undefined))
+    return refuseScoring(path);
   // An unassigned bank question still has an explicit 0..100 percentage program.
   // Retain that source scale for review; the host blocks acceptance until real points are assigned.
   const unassignedBankPoints =
@@ -79,6 +84,9 @@ function prepareScoringProgram(
   if (canvasChoice && (maximumScore === undefined || !Number.isFinite(maximumScore)))
     return refuseScoring(path);
   const award = canvasChoice ? 100 : 1;
+  // A generic answer key awards one point. Never silently discard a vendor scale.
+  if (points !== undefined && !canvasChoice && kind !== "essay" && kind !== "upload")
+    return refuseScoring(path);
   const processing = findAllDescendantsByLocalName(item, "resprocessing");
   if (!processing.length)
     return canvasChoice
@@ -148,7 +156,7 @@ function prepareScoringProgram(
     return { ok: true, correct: new Map(), caseSensitive: new Map() };
   }
   if (kind === "essay" || kind === "upload" || kind === "unsupported") return refuseScoring(path);
-  if (kind === "choice" && !questionType && points === undefined) {
+  if (kind === "choice" && !questionType) {
     const response = findDescendantByLocalName(item, "response_lid");
     if (response && attr(response, "rcardinality")?.toLowerCase() === "multiple") {
       return additiveChoice(response, block, conditions) ?? refuseScoring(path);
@@ -159,15 +167,7 @@ function prepareScoringProgram(
   if (!supportedDefaults(block, award)) return refuseScoring(path);
   if (canvasChoice) {
     const declarations = findAllDescendantsByLocalName(block, "decvar");
-    const pointFields = findAllDescendantsByLocalName(item, "qtimetadatafield").filter(
-      (field) =>
-        textOf(findDescendantByLocalName(field, "fieldlabel")).trim() === "points_possible",
-    );
-    if (
-      declarations.length !== 1 ||
-      (unassignedBankPoints ? pointFields.length > 1 : pointFields.length !== 1) ||
-      Number(attr(declarations[0], "maxvalue")) !== 100
-    )
+    if (declarations.length !== 1 || Number(attr(declarations[0], "maxvalue")) !== 100)
       return refuseScoring(path);
   }
   const comparisons = parseCondition(item, condition, award);

@@ -152,6 +152,8 @@ one `Add` or `Subtract` action per label. This requires an unbounded Decimal `SC
 starting at zero and no separate point scale or vendor question type. Positive contributions
 form the answer key. Unlisted choices earn zero. Branching, repeated labels, score overrides
 and unsupported scales return `qti12_response_processing_unsupported` even under safe repair.
+Canvas choice and true/false items with a 100-percent award use `points_possible` once.
+Duplicate point fields and unrecognized automatic grading scales block conversion.
 Canvas matching conditions that add 50 points per pair remain unsupported.
 
 String correct responses and text-entry mapping keys preserve significant whitespace.
@@ -220,6 +222,12 @@ text drag gaps. Cloze weights, alternate-answer grades, case sensitivity, shuffl
 aliases, matching partial credit, repeated drag targets, and source point scales
 are retained. Matching/gap pairs use explicit writer mapping weights; omitted
 pair weights in existing writer callers still mean one point.
+
+For Moodle XML multiple-answer questions, each selection contributes its signed
+fraction of `defaultgrade`. The total is bounded between zero and the source mark.
+Positive fractions must total one within 0.000001 to allow rounded exports. The
+individual weights remain unchanged. This support covers answer deductions within
+a submission. It does not implement retry penalties or single-answer negative marking.
 
 Moodle base64 files are scoped to their owning content field. References become
 package-relative URLs, preserving escaped names. Missing or invalid required media

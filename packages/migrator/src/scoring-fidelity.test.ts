@@ -163,24 +163,30 @@ describe("string value fidelity (QTI string datatype preserves whitespace)", () 
 
 describe("legacy scoring preservation and refusal", () => {
   // Preserve the formerly accepted Canvas scoring example as a refusal regression.
-  it("rejects Canvas matching that awards 50 points per pair", () => {
-    const responses = ["R", "S"]
-      .map(
-        (id) =>
-          `<response_lid ident="${id}" rcardinality="Single"><render_choice><response_label ident="A"><material><mattext>A</mattext></material></response_label><response_label ident="B"><material><mattext>B</mattext></material></response_label></render_choice></response_lid>`,
-      )
-      .join("");
-    const rules = ["R", "S"]
-      .map((id) => condition(`<varequal respident="${id}">A</varequal>`, "50", "Add", "Yes"))
-      .join("");
-    const result = migrateQtiItemToQti3({
-      xml: `<item ident="canvas" title="Canvas"><presentation>${responses}</presentation><resprocessing>${rules}</resprocessing></item>`,
-    });
-    expect(result.xml).toBeUndefined();
-    expect(result.diagnostics).toContainEqual(
-      expect.objectContaining({ code: "qti12_response_processing_unsupported" }),
-    );
-  });
+  it.each(["none", "safe"] as const)(
+    "rejects Canvas matching that awards 50 points per pair under %s repair",
+    (repairPolicy) => {
+      const responses = ["R", "S"]
+        .map(
+          (id) =>
+            `<response_lid ident="${id}" rcardinality="Single"><render_choice><response_label ident="A"><material><mattext>A</mattext></material></response_label><response_label ident="B"><material><mattext>B</mattext></material></response_label></render_choice></response_lid>`,
+        )
+        .join("");
+      const rules = ["R", "S"]
+        .map((id) => condition(`<varequal respident="${id}">A</varequal>`, "50", "Add", "Yes"))
+        .join("");
+      const result = migrateQtiItemToQti3(
+        {
+          xml: `<item ident="canvas" title="Canvas"><presentation>${responses}</presentation><resprocessing>${rules}</resprocessing></item>`,
+        },
+        { repairPolicy },
+      );
+      expect(result.xml).toBeUndefined();
+      expect(result.diagnostics).toContainEqual(
+        expect.objectContaining({ code: "qti12_response_processing_unsupported" }),
+      );
+    },
+  );
 
   it("keeps coordinates out of labels for supported QTI 1.2 hotspot scoring", () => {
     const result = migrateQtiItemToQti3({

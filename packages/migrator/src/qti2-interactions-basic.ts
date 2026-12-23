@@ -94,6 +94,7 @@ export function mapChoice(
     choices.some((choice) => choice.identifier === value),
   );
   if (!requireAnswerKey(context, correctResponse)) return undefined;
+  const mapping = choiceMapping(declaration);
   return {
     interactionType: "choice",
     identifier: context.identifier,
@@ -107,9 +108,12 @@ export function mapChoice(
     minChoices: toNumber(attr(interaction, "minChoices")),
     maxChoices: choiceCardinality === "single" ? 1 : maxChoices,
     scoring: hasMapping(declaration) ? "map_response" : "match_correct",
-    // Explicit MAXSCORE programs already scale unit weights. The fidelity
-    // gate compares those programs and mappings before accepting the item.
-    choiceMapping: context.maximumScore === undefined ? choiceMapping(declaration) : undefined,
+    // A bounded point mapping already includes its scale. Unbounded unit weights
+    // with MAXSCORE use the writer's scaling program. Fidelity checks verify both.
+    choiceMapping:
+      context.maximumScore === undefined || mapping?.upperBound === context.maximumScore
+        ? mapping
+        : undefined,
     maximumScore: context.maximumScore,
   };
 }

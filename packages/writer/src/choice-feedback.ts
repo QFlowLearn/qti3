@@ -90,7 +90,7 @@ export function prepareChoiceFeedback(
       item.responseCardinality,
       item.responseIdentifier ?? "RESPONSE",
       item.scoring ?? "match_correct",
-      item.maximumScore,
+      item.choiceMapping ? undefined : item.maximumScore,
       item.correctResponse.length,
     ),
     [item.responseIdentifier ?? "RESPONSE"],

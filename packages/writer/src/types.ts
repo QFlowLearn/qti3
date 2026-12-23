@@ -176,7 +176,8 @@ export interface Qti3ChoiceAuthoringItem extends Qti3AuthoringItemBase {
   /**
    * Explicit non-negative finite point maximum for writer-generated choice scoring.
    * match_correct awards this value only for the complete correct response. map_response
-   * gives equal shares for correct selections, with no deduction for incorrect selections.
+   * gives equal shares by default. With choiceMapping, the upper bound must equal this
+   * maximum and entries are already in points. The writer does not rescale them.
    * Omission preserves the standard one-point match or one-point-per-correct-choice mapping.
    * Cannot be combined with custom modal-feedback processing or a MAXSCORE outcome.
    */

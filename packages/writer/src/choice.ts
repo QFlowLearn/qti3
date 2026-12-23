@@ -97,7 +97,7 @@ ${choiceMappingXml(input, choices, correctValues)}  </qti-response-declaration>`
     responseProcessingXml: choiceResponseProcessingXml(
       responseIdentifier,
       scoring,
-      input.maximumScore,
+      input.choiceMapping ? undefined : input.maximumScore,
       correctValues.length,
       responseFeedbackRulesXml([responseIdentifier], input.responseFeedback),
     ),
@@ -143,14 +143,14 @@ export function validateQti3ChoiceItemStructure(
     const identifiers = new Set(input.choices.map((choice) => choice.identifier.trim()));
     if (
       input.scoring !== "map_response" ||
-      input.maximumScore !== undefined ||
+      (input.maximumScore !== undefined && upperBound !== input.maximumScore) ||
       input.modalFeedback?.responseProcessingXml !== undefined
     ) {
       diagnostics.push(
         writerDiagnostic(
           "conflicting_choice_score_program",
           "choiceMapping",
-          "Explicit choice points require map_response without maximumScore scaling or custom processing.",
+          "Explicit choice points require map_response, no custom processing and an upper bound matching any declared maximumScore.",
         ),
       );
     }

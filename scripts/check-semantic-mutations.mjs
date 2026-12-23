@@ -10,6 +10,30 @@ import { fileURLToPath } from "node:url";
 // drift, timeouts, missing tests and import failures never count as killed mutants.
 const mutants = [
   {
+    id: "discard-vendor-scale",
+    file: "packages/migrator/src/qti12-scoring.ts",
+    before: 'points !== undefined && !canvasChoice && kind !== "essay" && kind !== "upload"',
+    after: "false",
+    occurrences: 1,
+    witness: "refuses legacy unrecognized point scale",
+  },
+  {
+    id: "discard-moodle-penalty",
+    file: "packages/migrator/src/lms/moodle.ts",
+    before: "scaledPoints(points, option.fraction)",
+    after: "scaledPoints(points, Math.max(0, option.fraction))",
+    occurrences: 1,
+    witness: "preserves unequal Moodle credit",
+  },
+  {
+    id: "rescale-mapped-points",
+    file: "packages/writer/src/choice.ts",
+    before: "input.choiceMapping ? undefined : input.maximumScore",
+    after: "input.maximumScore",
+    occurrences: 1,
+    witness: "preserves unequal Moodle credit",
+  },
+  {
     id: "score-widget-progress",
     file: "packages/core/src/trusted-item-session.ts",
     before: "diagnostics.push(...session.setInteractionState(identifier, state));",
@@ -380,6 +404,7 @@ const files = [
   "packages/migrator/src/fractional-roundtrip.test.ts",
   "packages/migrator/src/interaction-grades.test.ts",
   "packages/migrator/src/multiple-response.test.ts",
+  "packages/migrator/src/vendor-scoring.test.ts",
   "packages/migrator/src/choice-semantic-matrix.test.ts",
   "packages/migrator/src/scoring-fidelity.test.ts",
 ];

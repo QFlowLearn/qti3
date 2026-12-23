@@ -224,6 +224,56 @@ describe("choice point maximum through XML and the shared scoring engine", () =>
 
 describe("explicit choice mappings", () => {
   const entries = [{ mapKey: "A", mappedValue: 0.75 }];
+  it.each([false, true])(
+    "uses bounded points once with custom identifiers and feedback=%s",
+    (feedback) => {
+      const result = writeQti3AssessmentItemResult(
+        choice({
+          responseIdentifier: "ANSWER",
+          scoring: "map_response",
+          responseCardinality: "multiple",
+          correctResponse: ["A", "B"],
+          choiceMapping: {
+            defaultValue: 0,
+            lowerBound: 0,
+            upperBound: 3,
+            entries: [
+              ...entries,
+              { mapKey: "B", mappedValue: 2.25 },
+              { mapKey: "C", mappedValue: -1 },
+            ],
+          },
+          feedback: feedback
+            ? { entries: [{ choiceIdentifier: "A", identifier: "HINT", text: "Alpha hint" }] }
+            : undefined,
+        }),
+      );
+      if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
+      const document = validQtiDocument(result.xml);
+      for (const [response, score] of [
+        [null, 0],
+        [["A"], 0.75],
+        [["B", "C"], 1.25],
+        [["A", "B"], 3],
+      ] as const) {
+        const session = createItemSession(document);
+        session.respond("ANSWER", response === null ? null : [...response]);
+        expect(session.score().outcomes).toMatchObject({ SCORE: score, MAXSCORE: 3 });
+      }
+    },
+  );
+  it("rejects a declared maximum different from the mapping ceiling", () => {
+    const result = writeQti3AssessmentItemResult(
+      choice({
+        scoring: "map_response",
+        choiceMapping: { entries, defaultValue: 0, upperBound: 2 },
+      }),
+    );
+    expect(result.ok).toBe(false);
+    expect(result.diagnostics).toContainEqual(
+      expect.objectContaining({ code: "conflicting_choice_score_program" }),
+    );
+  });
   it.each([
     { entries: [] },
     { entries: [...entries, ...entries] },

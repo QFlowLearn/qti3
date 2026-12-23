@@ -1,6 +1,7 @@
 import {
   qti3TrustedXmlFragment,
   type Qti3AuthoringItem,
+  type Qti3ChoiceMapping,
   type Qti3AuthoringItemBase,
   type Qti3AuthoringChoice,
   type Qti3TextEntryResponse,
@@ -26,6 +27,7 @@ export function choice(
   points: number,
   shuffle: boolean,
   issues: LmsIssue[],
+  choiceMapping?: Qti3ChoiceMapping,
 ): Qti3AuthoringItem {
   const positive = answers.filter((answer) => answer.fraction > 0);
   const representable = single
@@ -35,7 +37,7 @@ export function choice(
     : positive.length > 0 &&
       answers.every((answer) => answer.fraction >= 0) &&
       positive.every((answer) => Math.abs(answer.fraction - 1 / positive.length) < 0.000001);
-  if (!representable)
+  if (!choiceMapping && !representable)
     issues.push({
       code: "LMS_SCORING_REVIEW",
       message:
@@ -58,6 +60,7 @@ export function choice(
       answer.fraction > 0 ? [`OPTION_${index + 1}`] : [],
     ),
     maximumScore: points,
+    choiceMapping,
     scoring: single ? "match_correct" : "map_response",
     shuffle,
   };

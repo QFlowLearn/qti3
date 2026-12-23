@@ -39,7 +39,7 @@ console.log(result.xml);
 
 Choice items accept an optional `maximumScore` for writer-generated point scoring. It must be a
 finite non-negative number. With `match_correct`, the complete correct response earns this value;
-incorrect and unanswered responses earn zero. With `map_response`, each correct selected choice
+incorrect and unanswered responses earn zero. With `map_response` and no explicit mapping, each correct selected choice
 earns an equal share of the maximum. Incorrect selections earn zero with no deduction, so selecting
 all choices earns the maximum. For example, a 3-point item with two correct choices awards 1.5 for
 one correct choice and 3 for both. This is a defined additive policy, not a penalty policy.
@@ -48,7 +48,9 @@ For unequal credit or penalties, use `scoring: "map_response"` with an explicit
 `choiceMapping`. Each entry pairs a declared `mapKey` with a finite `mappedValue`.
 Unlisted selections receive `defaultValue` per selection. Optional `lowerBound` and
 `upperBound` constrain the total. The answer key is independent of the points.
-The writer rejects combinations with `maximumScore` scaling or custom processing.
+To declare `MAXSCORE` alongside mapped points, set `maximumScore` equal to the mapping's
+`upperBound`. This declares the ceiling without multiplying the mapped points again.
+The writer rejects conflicting ceilings and custom scoring programs.
 
 The point value is encoded in QTI response processing, together with a `MAXSCORE` default and a
 positive `SCORE` `normal-maximum`. Zero-point items omit `normal-maximum`, whose QTI contract requires
