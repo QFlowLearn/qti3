@@ -247,7 +247,8 @@ export interface Qti3InlineChoiceAuthoringItem extends Qti3AuthoringItemBase {
   /**
    * Explicit finite non-negative item maximum for writer-generated all-or-nothing matching.
    * Every slot must be correct to earn this maximum; omission retains one point per slot.
-   * Cannot be combined with mapped scores, custom modal processing or a MAXSCORE outcome.
+   * For map_response this must equal the sum of the best option scores and never rescales them.
+   * Cannot be combined with custom modal processing or a MAXSCORE outcome.
    */
   readonly maximumScore?: number | undefined;
   readonly classNames?: readonly string[] | undefined;
@@ -452,6 +453,8 @@ export interface Qti3TextEntryResponse {
 export interface Qti3TextEntryAuthoringItem extends Qti3AuthoringItemBase {
   readonly interactionType: "textEntry";
   readonly responses: readonly Qti3TextEntryResponse[];
+  /** Declares the sum of the mapped blank maxima without rescaling answers. */
+  readonly maximumScore?: number | undefined;
 }
 
 export type Qti3TextEntryBuilderInput = Omit<Qti3TextEntryAuthoringItem, "interactionType"> & {

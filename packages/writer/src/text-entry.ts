@@ -1,3 +1,4 @@
+import { sumQtiPoints } from "@longsightgroup/qti3-core";
 import { assertQtiIdentifier } from "./identifier.js";
 import {
   duplicateDiagnostics,
@@ -37,7 +38,9 @@ export function validateQti3TextEntryItem(
 }
 
 export function renderQti3TextEntryItem(input: Qti3TextEntryBuilderInput): RenderedItemSections {
-  const declarationsXml = input.responses.map(buildResponseDeclaration).join("\n");
+  const declarationsXml = input.responses
+    .map((response) => buildResponseDeclaration(response, input.maximumScore !== undefined))
+    .join("\n");
   const prompt = input.promptHtml?.trim()
     ? `    <div class="qti-inline-prompt">${input.promptHtml}</div>\n`
     : "";
@@ -50,10 +53,24 @@ export function renderQti3TextEntryItem(input: Qti3TextEntryBuilderInput): Rende
     bodyXml: `${prompt}${body}`,
     responseProcessingXml: buildResponseProcessing(input.responses),
     scoreDefaultZero: true,
+    maximumScore: input.maximumScore,
   });
 }
 
-function buildResponseDeclaration(response: Qti3TextEntryResponse): string {
+// The first highest-credit alternative wins ties. Explicit source keys always take precedence.
+function bestAnswer(response: Qti3TextEntryResponse): Qti3TextEntryAnswer | undefined {
+  let best: Qti3TextEntryAnswer | undefined;
+  for (const answer of response.answers ?? []) {
+    if (
+      answer.value.length &&
+      normalizeScore(answer.score) > (best ? normalizeScore(best.score) : 0)
+    )
+      best = answer;
+  }
+  return best;
+}
+
+function buildResponseDeclaration(response: Qti3TextEntryResponse, weighted: boolean): string {
   const responseIdentifier = escapeXmlAttribute(
     assertQtiIdentifier(response.responseIdentifier, "Text entry response identifier"),
   );
@@ -62,8 +79,11 @@ function buildResponseDeclaration(response: Qti3TextEntryResponse): string {
   const parts = [
     `  <qti-response-declaration identifier="${responseIdentifier}" cardinality="single" base-type="${baseType}">`,
   ];
-  const correctAnswers = answers.filter((answer) => normalizeScore(answer.score) >= 1);
-  const correctResponse = response.correctResponse ?? correctAnswers[0]?.value;
+  const best = bestAnswer(response);
+  // Without a declared maximum, sub-point mappings alone do not establish a key.
+  const correctResponse =
+    response.correctResponse ??
+    (best && (weighted || normalizeScore(best.score) >= 1) ? best.value : undefined);
   if (correctResponse !== undefined) {
     parts.push("    <qti-correct-response>");
     parts.push(`      <qti-value>${escapeXmlText(correctResponse)}</qti-value>`);
@@ -138,6 +158,29 @@ export function validateQti3TextEntryItemStructure(
   input: Qti3TextEntryBuilderInput,
 ): Qti3WriterDiagnostic[] {
   const diagnostics = validateItemBase(input);
+  if (input.maximumScore !== undefined) {
+    const total = sumQtiPoints(
+      input.responses.map((response) => {
+        const best = bestAnswer(response);
+        return best ? normalizeScore(best.score) : 0;
+      }),
+    );
+    if (
+      !Number.isFinite(input.maximumScore) ||
+      total !== input.maximumScore ||
+      input.modalFeedback?.responseProcessingXml !== undefined ||
+      input.modalFeedback?.outcomes.some((outcome) => outcome.identifier.trim() === "MAXSCORE") ||
+      input.responses.some((response) => response.responseIdentifier.trim() === "MAXSCORE")
+    ) {
+      diagnostics.push(
+        writerDiagnostic(
+          "conflicting_text_entry_score_program",
+          "maximumScore",
+          "A text entry maximum must match the sum of the mapped blank maxima and requires generated scoring and a unique MAXSCORE outcome.",
+        ),
+      );
+    }
+  }
   if (!input.responses.length) {
     diagnostics.push(
       writerDiagnostic(

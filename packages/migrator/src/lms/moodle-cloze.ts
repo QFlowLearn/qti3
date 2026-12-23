@@ -1,26 +1,14 @@
 import type { Qti3AuthoringItem } from "@longsightgroup/qti3-writer";
-import type { XmlElement } from "../xml.js";
-import { field, text } from "./content.js";
 import { inlineChoice, textEntry, type SourceBase } from "./compose.js";
 import { parseMoodleCloze } from "./cloze.js";
 import type { LmsIssue } from "./types.js";
 export function convertCloze(
-  question: XmlElement,
+  header: number | undefined,
   base: SourceBase,
   issues: LmsIssue[],
 ): Qti3AuthoringItem | undefined {
   const parsed = parseMoodleCloze(base.bodyHtml, issues);
-  const total =
-    parsed.textSlots.reduce(
-      (sum, slot) => sum + Math.max(0, ...slot.answers.map((answer) => answer.score)),
-      0,
-    ) +
-    parsed.inlineSlots.reduce(
-      (sum, slot) => sum + Math.max(0, ...slot.options.map((option) => option.score)),
-      0,
-    );
-  const header = field(question, "defaultgrade");
-  if (header && Number(text(header)) !== total)
+  if (header !== undefined && header !== parsed.maximumScore)
     issues.push({
       code: "LMS_SCORING_REVIEW",
       message: "Cloze header marks conflict with the source blank weights.",
@@ -39,7 +27,9 @@ export function convertCloze(
         responseIdentifier: slot.id,
         baseType: slot.responseBaseType,
         answers: slot.answers,
+        correctResponse: slot.correctResponse,
       })),
+      parsed.maximumScore,
     );
   if (parsed.inlineSlots.length)
     return inlineChoice(
@@ -55,6 +45,7 @@ export function convertCloze(
           score: option.score,
         })),
       })),
+      parsed.maximumScore,
     );
   issues.push({ code: "CLOZE_EMPTY", message: "No supported Cloze blanks were found." });
   return undefined;

@@ -1,3 +1,5 @@
+import { createItemSession } from "@longsightgroup/qti3-core";
+import { validQtiDocument } from "../../../tests/fixtures/valid-qti-document.js";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -230,4 +232,39 @@ describe("qti3-writer text entry", () => {
       }),
     ).toThrow(Qti3WriterError);
   });
+});
+
+it("derives each weighted blank key from its highest credit and preserves decimal totals", () => {
+  const xml = buildQti3TextEntryItem({
+    identifier: "weighted-text",
+    title: "Weighted text",
+    maximumScore: 3.3,
+    bodyHtml: qti3TrustedXmlFragment(
+      '<p><qti-text-entry-interaction response-identifier="WORD"/> <qti-text-entry-interaction response-identifier="LABEL"/> <qti-text-entry-interaction response-identifier="UNIT"/></p>',
+    ),
+    responses: [
+      {
+        responseIdentifier: "WORD",
+        answers: [
+          { value: "partial", score: 1.5 },
+          { value: "full", score: 3 },
+        ],
+      },
+      { responseIdentifier: "LABEL", answers: [{ value: "ice", score: 0.1 }] },
+      { responseIdentifier: "UNIT", answers: [{ value: "C", score: 0.2 }] },
+    ],
+  });
+  const document = validQtiDocument(xml);
+  expect(document.item.responseDeclarations.map((entry) => entry.correctResponse)).toEqual([
+    "full",
+    "ice",
+    "C",
+  ]);
+  const session = createItemSession(document);
+  session.respond("WORD", "partial");
+  session.respond("LABEL", "ice");
+  session.respond("UNIT", "C");
+  expect(session.score().outcomes).toMatchObject({ SCORE: 1.8, MAXSCORE: 3.3 });
+  session.respond("WORD", "full");
+  expect(session.score().outcomes).toMatchObject({ SCORE: 3.3, MAXSCORE: 3.3 });
 });

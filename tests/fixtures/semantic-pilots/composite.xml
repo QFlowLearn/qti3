@@ -1,0 +1,47 @@
+<qti-assessment-item xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" identifier="mixed" title="Water" time-dependent="false">
+  <qti-response-declaration identifier="STATE" cardinality="single" base-type="identifier">
+    <qti-correct-response><qti-value>ICE</qti-value></qti-correct-response>
+  </qti-response-declaration>
+  <qti-response-declaration identifier="TEMP" cardinality="single" base-type="integer">
+    <qti-correct-response><qti-value>0</qti-value></qti-correct-response>
+  </qti-response-declaration>
+  <qti-outcome-declaration identifier="SCORE" cardinality="single" base-type="float" normal-maximum="4">
+    <qti-default-value><qti-value>0</qti-value></qti-default-value>
+  </qti-outcome-declaration>
+  <qti-outcome-declaration identifier="MAXSCORE" cardinality="single" base-type="float">
+    <qti-default-value><qti-value>4</qti-value></qti-default-value>
+  </qti-outcome-declaration>
+  <qti-item-body>
+    <qti-choice-interaction response-identifier="STATE" max-choices="1">
+      <qti-prompt>Select the solid form of water.</qti-prompt>
+      <qti-simple-choice identifier="ICE">Ice</qti-simple-choice>
+      <qti-simple-choice identifier="STEAM">Steam</qti-simple-choice>
+    </qti-choice-interaction>
+    <p>At standard pressure, pure water freezes at <qti-text-entry-interaction response-identifier="TEMP"/> degrees Celsius.</p>
+  </qti-item-body>
+  <qti-response-processing>
+    <qti-response-condition>
+      <qti-response-if>
+        <qti-match><qti-variable identifier="STATE"/><qti-correct identifier="STATE"/></qti-match>
+        <qti-set-outcome-value identifier="SCORE"><qti-base-value base-type="float">1</qti-base-value></qti-set-outcome-value>
+      </qti-response-if>
+    </qti-response-condition>
+    <qti-response-condition>
+      <qti-response-if>
+        <qti-match><qti-variable identifier="TEMP"/><qti-correct identifier="TEMP"/></qti-match>
+        <qti-set-outcome-value identifier="SCORE">
+          <qti-sum><qti-variable identifier="SCORE"/><qti-base-value base-type="float">2</qti-base-value></qti-sum>
+        </qti-set-outcome-value>
+      </qti-response-if>
+    </qti-response-condition>
+    <qti-response-condition>
+      <qti-response-if>
+        <qti-and>
+          <qti-match><qti-variable identifier="STATE"/><qti-correct identifier="STATE"/></qti-match>
+          <qti-match><qti-variable identifier="TEMP"/><qti-correct identifier="TEMP"/></qti-match>
+        </qti-and>
+        <qti-set-outcome-value identifier="SCORE"><qti-base-value base-type="float">4</qti-base-value></qti-set-outcome-value>
+      </qti-response-if>
+    </qti-response-condition>
+  </qti-response-processing>
+</qti-assessment-item>

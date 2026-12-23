@@ -19,11 +19,11 @@ export function parseMoodleClozeAlternatives(
   }
   return alternatives.flatMap((raw) => {
     let text = raw.trim();
-    let fraction = text.startsWith("=") ? 100 : 0;
+    let fraction = text.startsWith("=") ? 1 : 0;
     if (text.startsWith("=")) text = text.slice(1);
     const percentage = /^%(-?\d+(?:[.,]\d+)?)%/.exec(text);
     if (percentage) {
-      fraction = Number((percentage[1] ?? "").replace(",", "."));
+      fraction = Number(percentage[1]!.replace(",", ".") + "e-2");
       text = text.slice(percentage[0].length);
     }
     const feedbackIndex = findUnescaped(text, "#");
@@ -40,14 +40,15 @@ export function parseMoodleClozeAlternatives(
       text = text.slice(0, feedbackIndex);
     }
     text = text.replace(/\\([#}~=\\])/g, "$1").trim();
-    if (!Number.isFinite(fraction) || fraction < 0 || fraction > 100) {
+    if (!Number.isFinite(fraction) || fraction < 0 || fraction > 1) {
       warnings.push({
         code: "LMS_SCORING_REVIEW",
         message:
           "Cloze answer percentages outside 0–100 require scoring reconstruction before acceptance.",
       });
+      return [];
     }
-    return text ? [{ text, score: fraction / 100 }] : [];
+    return text ? [{ text, score: fraction }] : [];
   });
 }
 

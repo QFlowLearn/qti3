@@ -1,3 +1,4 @@
+import { scaledPoints } from "./scaled-points.js";
 import {
   qti3TrustedXmlFragment,
   type Qti3AuthoringItem,
@@ -45,12 +46,23 @@ export function migrateMoodleXmlToQti3(
       const annotations = readAnnotations(question, files, issues);
       const facts = metadata(question);
       const points =
-        type === "cloze" || type === "description" ? undefined : readPoints(question, issues);
+        type === "description"
+          ? undefined
+          : readPoints(question, issues, type === "cloze" ? undefined : 1);
+      const base = { identifier, title, bodyHtml };
+      const authoringItem =
+        type === "description"
+          ? undefined
+          : convertQuestion(question, type, base, files, points, issues);
       const sourceMetadata: LmsSourceMetadata = {
         questionType: type,
         category,
         tags: facts.tags,
-        maximumScore: points,
+        maximumScore:
+          points ??
+          (authoringItem && "maximumScore" in authoringItem
+            ? authoringItem.maximumScore
+            : undefined),
         annotations,
         settings: facts.settings,
       };
@@ -64,8 +76,6 @@ export function migrateMoodleXmlToQti3(
         });
         continue;
       }
-      const base = { identifier, title, bodyHtml };
-      const authoringItem = convertQuestion(question, type, base, files, points, issues);
       records.push({
         identifier,
         title,
@@ -85,7 +95,11 @@ export function migrateMoodleXmlToQti3(
     ]);
   }
 }
-function readPoints(question: XmlElement, issues: LmsIssue[]): number | undefined {
+function readPoints(
+  question: XmlElement,
+  issues: LmsIssue[],
+  missing: number | undefined,
+): number | undefined {
   const grades = childElements(question).filter((node) => localName(node) === "defaultgrade");
   if (grades.length > 1) {
     issues.push({
@@ -95,7 +109,7 @@ function readPoints(question: XmlElement, issues: LmsIssue[]): number | undefine
     return undefined;
   }
   const node = grades[0];
-  if (!node) return 1;
+  if (!node) return missing;
   const raw = text(node);
   const value = Number(raw);
   if (!/^\d+(?:\.\d+)?$/.test(raw) || !Number.isFinite(value)) {
@@ -119,18 +133,6 @@ function fraction(answer: XmlElement, issues: LmsIssue[]): number {
   }
   return Number(raw + "e-2");
 }
-// Multiply the decimal operands before converting back to a QTI float.
-// Binary multiplication can otherwise leave residual credit after a deduction.
-function scaledPoints(points: number, weight: number): number {
-  function decimal(value: number) {
-    const [mantissa, exponent] = value.toExponential().split("e");
-    const [whole, digits = ""] = mantissa!.split(".");
-    return { units: BigInt(whole + digits), exponent: Number(exponent) - digits.length };
-  }
-  const mark = decimal(points);
-  const share = decimal(weight);
-  return Number(`${mark.units * share.units}e${mark.exponent + share.exponent}`);
-}
 function convertQuestion(
   question: XmlElement,
   type: string,
@@ -141,7 +143,7 @@ function convertQuestion(
 ): Qti3AuthoringItem | undefined {
   const answers = childElements(question).filter((node) => localName(node) === "answer");
   const shuffle = ["true", "1"].includes(fieldText(question, "shuffleanswers"));
-  if (type === "cloze") return convertCloze(question, base, issues);
+  if (type === "cloze") return convertCloze(points, base, issues);
   if (points === undefined) return undefined;
   if (type === "multichoice") {
     const options = answers.map((answer) => ({

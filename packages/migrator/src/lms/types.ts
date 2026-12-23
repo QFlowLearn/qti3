@@ -48,6 +48,7 @@ export interface LmsIssue {
 export interface SourceTextSlot {
   readonly id: string;
   readonly label: string;
+  readonly correctResponse: string;
   readonly responseBaseType: "string" | "float";
   readonly answers: readonly {
     readonly value: string;

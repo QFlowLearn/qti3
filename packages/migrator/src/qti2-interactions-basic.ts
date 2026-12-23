@@ -234,6 +234,7 @@ export function mapTextEntryItem(context: Qti2Context): Qti3AuthoringItem | unde
     title: context.title,
     bodyHtml: bodyWithTextEntryPlaceholders(context.body, interactions, responseIdentifierFor),
     responses,
+    maximumScore: context.maximumScore,
   };
 }
 

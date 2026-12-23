@@ -50,6 +50,15 @@ They do not establish complete QTI conformance or replace browser, schema, and e
   The independent tables cover QTI 1.2 additive and subtractive points, QTI 2.1 and 2.2
   bounded penalties and exact matches. Both repair policies must retain grades through both
   standard export profiles and refuse unsupported control flow.
+- [Composite scoring](../packages/migrator/src/composite-scoring.test.ts) checks a
+  [choice and numeric item](../tests/fixtures/semantic-pilots/composite.xml) with
+  independent marks and a joint bonus across all nine correct, incorrect and
+  unanswered combinations. [Chromium](../tests/browser/player-dom-behavior.spec.ts)
+  checks numeric zero after restore, partial submission policy and removal of the
+  bonus when an answer is cleared. QTI 2 reimport
+  must refuse this mixed program intact. Supported Cloze items exercise weighted
+  text, numeric and dropdown blanks, alternate answers, partial credit, declared
+  maxima, server scoring and JSON restoration before and after scoring.
 - [Vendor scoring](../packages/migrator/src/vendor-scoring.test.ts) verifies Canvas
   percentage conversion and Moodle multiple-answer grading against explicit grades and
   maxima, including zero-point items, fractional marks, deductions, and rounded weights.
@@ -93,6 +102,7 @@ It remains part of the full release check; Node sequences make no DOM claim.
 `pnpm check:semantic-mutations /tmp/semantic-mutations.json` first requires every pilot test
 in a temporary source copy to pass. It then makes the following changes one at a time.
 
+- use a partial answer as a Cloze key, round a blank weight in binary or omit the second blank
 - discard an unknown vendor scale, drop a Moodle deduction or scale mapped points twice
 - grade an ordered response as an unordered set
 - assign one point to every correct directed pair
@@ -161,7 +171,7 @@ found, even if generation also detects it.
 
 The bounded pilots deliberately do not model all session behavior. Extend them with independent
 models for compound adaptive feedback triggers. Extend migration coverage to
-composite scoring programs and additional vendor-specific point scales. Register new precise spec claims
+mixed interaction types and additional vendor-specific point scales. Register new precise spec claims
 in the existing conformance ledger rather than creating a second support catalog. Review expected behavior
 separately from implementation changes; automated generation cannot establish that its oracle
 is correct.

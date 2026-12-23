@@ -5,6 +5,7 @@ export {
   type QtiAdaptiveTurnResponseInput,
   type QtiAdaptiveTurnResult,
 } from "./adaptive-turn.js";
+export { sumDecimals as sumQtiPoints } from "./processing-decimal.js";
 export { assertNever } from "./assert-never.js";
 export { diagnosticKey, uniqueDiagnostics } from "./diagnostics.js";
 export {

@@ -68,6 +68,7 @@ export function choice(
 export function textEntry(
   base: SourceBase,
   responses: readonly Qti3TextEntryResponse[],
+  maximumScore?: number,
 ): Qti3AuthoringItem {
   return {
     interactionType: "textEntry",
@@ -75,11 +76,13 @@ export function textEntry(
     title: base.title,
     bodyHtml: qti3TrustedXmlFragment(`<div>${base.bodyHtml}</div>`),
     responses,
+    maximumScore,
   };
 }
 export function inlineChoice(
   base: SourceBase,
   slots: readonly Qti3InlineChoiceSlot[],
+  maximumScore?: number,
 ): Qti3AuthoringItem {
   return {
     interactionType: "inlineChoice",
@@ -87,6 +90,7 @@ export function inlineChoice(
     title: base.title,
     bodyHtml: qti3TrustedXmlFragment(`<div>${base.bodyHtml}</div>`),
     slots,
+    maximumScore,
     scoring: "map_response",
   };
 }

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { interactionFixtures } from "../../packages/fixtures/src/index.js";
 import { flightOrderFixture } from "../../packages/fixtures/src/challenges/flight-order.fixture.js";
 import { expectNoAxeViolationsOnPlayer } from "./axe-helpers.js";
@@ -1186,6 +1187,35 @@ test("four-observation Match requires all four keyed pairs for credit", async ({
   await suspendRestoreCurrentAttempt(page);
   expect(await currentResponse(page)).toEqual(["A G1", "B G2", "C G3", "D G4"]);
   expect((await scoreCurrentAttempt(page))?.outcomes.SCORE).toBe(1);
+});
+
+test("composite scoring preserves zero on restore and removes the joint bonus after edits", async ({
+  page,
+}) => {
+  const xml = readFileSync(
+    new URL("../fixtures/semantic-pilots/composite.xml", import.meta.url),
+    "utf8",
+  );
+  await page.goto("/");
+  await pasteXml(page, xml);
+  const player = page.locator("qti-assessment-item-player");
+  const temperature = player.locator("input.qti3-text-input");
+  const score = () =>
+    player.evaluate((element) => element.scoreAttempt({ requireScoredResponses: false })?.outcomes);
+  await temperature.fill("0");
+  await suspendRestoreCurrentAttempt(page);
+  await expect(temperature).toHaveValue("0");
+  expect(
+    await player.evaluate((element) => element.scoreAttempt({ requireScoredResponses: true })),
+  ).toBeUndefined();
+  expect(await score()).toMatchObject({ SCORE: 2, MAXSCORE: 4 });
+  await player.getByText("Ice", { exact: true }).click();
+  expect(await score()).toMatchObject({ SCORE: 4, MAXSCORE: 4 });
+  await suspendRestoreCurrentAttempt(page);
+  await temperature.clear();
+  expect(await score()).toMatchObject({ SCORE: 1, MAXSCORE: 4 });
+  await player.getByText("Steam", { exact: true }).click();
+  expect(await score()).toMatchObject({ SCORE: 0, MAXSCORE: 4 });
 });
 
 test("numeric text entry captures, scores, and restores raw companion text", async ({ page }) => {

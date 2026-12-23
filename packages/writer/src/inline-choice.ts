@@ -1,3 +1,4 @@
+import { sumQtiPoints } from "@longsightgroup/qti3-core";
 import { assertQtiIdentifier } from "./identifier.js";
 import {
   duplicateDiagnostics,
@@ -94,6 +95,15 @@ function responseDeclarationXml(
 ${correctResponseXml}${mappingXml(slot, scoring)}  </qti-response-declaration>`;
 }
 
+function mappedScore(option: Qti3InlineChoiceOption, correctResponse: string): number {
+  return option.score ?? (option.identifier.trim() === correctResponse ? 1 : 0);
+}
+
+function slotMaximum(slot: Qti3InlineChoiceSlot): number {
+  const correct = slot.correctResponse?.trim() ?? "";
+  return slot.options.reduce((best, option) => Math.max(best, mappedScore(option, correct)), 0);
+}
+
 function mappingXml(
   slot: Qti3InlineChoiceSlot,
   scoring: "all_or_nothing" | "map_response",
@@ -105,12 +115,7 @@ function mappingXml(
       const identifier = escapeXmlAttribute(
         assertQtiIdentifier(option.identifier, "Inline choice option identifier"),
       );
-      const mappedValue =
-        option.score !== undefined && Number.isFinite(option.score)
-          ? option.score
-          : option.identifier.trim() === correctResponse
-            ? 1
-            : 0;
+      const mappedValue = mappedScore(option, correctResponse);
       return `      <qti-map-entry map-key="${identifier}" mapped-value="${String(mappedValue)}"/>`;
     })
     .join("\n");
@@ -163,7 +168,8 @@ export function validateQti3InlineChoiceItemStructure(
       );
     }
     if (
-      input.scoring === "map_response" ||
+      (input.scoring === "map_response" &&
+        sumQtiPoints(input.slots.map(slotMaximum)) !== input.maximumScore) ||
       input.modalFeedback?.responseProcessingXml !== undefined ||
       input.modalFeedback?.outcomes.some((outcome) => outcome.identifier.trim() === "MAXSCORE") ||
       input.responseFeedback?.outcomeIdentifier?.trim() === "MAXSCORE" ||
@@ -173,7 +179,7 @@ export function validateQti3InlineChoiceItemStructure(
         writerDiagnostic(
           "conflicting_inline_choice_score_program",
           "maximumScore",
-          "An explicit inline choice maximum requires writer-generated all-or-nothing matching and a unique MAXSCORE outcome.",
+          "An inline choice maximum requires generated scoring, a unique MAXSCORE outcome and, for mapped options, the sum of the slot maxima.",
         ),
       );
     }

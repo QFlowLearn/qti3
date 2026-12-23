@@ -10,6 +10,30 @@ import { fileURLToPath } from "node:url";
 // drift, timeouts, missing tests and import failures never count as killed mutants.
 const mutants = [
   {
+    id: "cloze-partial-key",
+    file: "packages/migrator/src/lms/cloze.ts",
+    before: "correctResponse: parsed.answers[fullCredit]!.text",
+    after: "correctResponse: parsed.answers[0]!.text",
+    occurrences: 1,
+    witness: "composite Cloze text and number",
+  },
+  {
+    id: "cloze-binary-weight",
+    file: "packages/migrator/src/lms/cloze.ts",
+    before: "scaledPoints(parsed.weight, answer.score)",
+    after: "parsed.weight * answer.score",
+    occurrences: 2,
+    witness: "composite Cloze text and number",
+  },
+  {
+    id: "composite-drop-second-blank",
+    file: "packages/writer/src/text-entry.ts",
+    before: "const conditions = scoredResponses",
+    after: "const conditions = scoredResponses.slice(0, 1)",
+    occurrences: 1,
+    witness: "composite Cloze text and number",
+  },
+  {
     id: "discard-vendor-scale",
     file: "packages/migrator/src/qti12-scoring.ts",
     before: 'points !== undefined && !canvasChoice && kind !== "essay" && kind !== "upload"',
@@ -405,6 +429,7 @@ const files = [
   "packages/migrator/src/interaction-grades.test.ts",
   "packages/migrator/src/multiple-response.test.ts",
   "packages/migrator/src/vendor-scoring.test.ts",
+  "packages/migrator/src/composite-scoring.test.ts",
   "packages/migrator/src/choice-semantic-matrix.test.ts",
   "packages/migrator/src/scoring-fidelity.test.ts",
 ];

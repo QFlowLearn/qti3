@@ -363,7 +363,12 @@ Inline-choice items support an explicit finite non-negative `maximumScore` with
 `all_or_nothing` matching. Every dropdown must be answered correctly to earn that
 item maximum; wrong or unanswered slots score zero. Omission retains the existing
 one point per slot for a fully correct item. Explicit zero emits `MAXSCORE` zero
-without a positive `normal-maximum` attribute. Option mappings, custom modal
-processing and conflicting MAXSCORE identifiers return diagnostics rather than
-being replaced or scaled. A one-slot dropdown and single-answer choice can thus
-carry the same explicit matching points.
+without a positive `normal-maximum` attribute.
+
+For mapped dropdowns and text-entry blanks, `maximumScore` must equal the sum
+of the highest available scores in each blank, counting an unanswered blank
+as zero. The writer declares that total as `MAXSCORE` and leaves the mapped
+points unchanged. With an explicit maximum, the first highest-scoring positive
+text answer supplies the key unless the author provides a separate key.
+A conflicting total, custom processing or a duplicate
+`MAXSCORE` identifier returns a diagnostic.

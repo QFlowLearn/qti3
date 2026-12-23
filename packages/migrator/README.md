@@ -229,6 +229,13 @@ Positive fractions must total one within 0.000001 to allow rounded exports. The
 individual weights remain unchanged. This support covers answer deductions within
 a submission. It does not implement retry penalties or single-answer negative marking.
 
+For Moodle Cloze items, each blank must have a full-credit answer. The first
+full-credit alternative supplies the key even if a partial answer worth one
+point or more appears earlier. The sum of blank weights supplies `MAXSCORE`
+and must agree with any declared header grade. Multiple text and numerical
+blanks can share an item. A set of dropdowns can also be imported together.
+Combining dropdowns with text blanks requires review and returns no scored item.
+
 Moodle base64 files are scoped to their owning content field. References become
 package-relative URLs, preserving escaped names. Missing or invalid required media
 blocks the owning item. `assets` contains the extracted bytes and paths. These APIs

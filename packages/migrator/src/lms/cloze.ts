@@ -1,3 +1,4 @@
+import { scaledPoints } from "./scaled-points.js";
 import { parseMoodleClozeAlternatives, replaceMoodleClozeSegments } from "./cloze-alternatives.js";
 import { parseMoodleClozeNumerical } from "./cloze-numerical.js";
 import {
@@ -10,7 +11,7 @@ type MoodleCloze = {
   readonly bodyHtml: string;
   readonly inlineSlots: SourceInlineSlot[];
   readonly textSlots: SourceTextSlot[];
-  readonly responseMode: "all_or_nothing" | "partial";
+  readonly maximumScore: number;
 };
 
 /** Parses Moodle embedded-answer syntax into QTI inline-choice and text-entry slots. */
@@ -18,10 +19,21 @@ export function parseMoodleCloze(bodyHtml: string, warnings: LmsIssue[]): Moodle
   const inlineSlots: SourceInlineSlot[] = [];
   const textSlots: SourceTextSlot[] = [];
   let index = 1;
+  let maximumScore = 0;
 
   const replaced = replaceMoodleClozeSegments(bodyHtml, (inner, match) => {
     const parsed = parseClozeSegment(inner, warnings);
     if (!parsed) return match;
+    const fullCredit = parsed.answers.findIndex((answer) => answer.score === 1);
+    if (fullCredit < 0) {
+      warnings.push({
+        code: "LMS_SCORING_REVIEW",
+        message:
+          "Each Cloze blank needs a full-credit answer to preserve its weight and answer key.",
+      });
+      return match;
+    }
+    maximumScore += parsed.weight;
     const id = `RESPONSE_${index++}`;
     const label = `Blank ${index - 1}`;
 
@@ -29,20 +41,15 @@ export function parseMoodleCloze(bodyHtml: string, warnings: LmsIssue[]): Moodle
       const options = parsed.answers.map((answer, optionIndex) => ({
         id: moodleChoiceLabel(optionIndex),
         text: answer.text,
-        score: answer.score * parsed.weight,
+        score: scaledPoints(parsed.weight, answer.score),
       }));
-      const best = options.reduce(
-        (bestIndex, option, optionIndex) =>
-          option.score > (options[bestIndex]?.score ?? 0) ? optionIndex : bestIndex,
-        0,
-      );
       inlineSlots.push({
         id,
         label,
         required: true,
         shuffle: parsed.shuffle,
         options,
-        correctId: options[best]?.id,
+        correctId: options[fullCredit]?.id,
       });
       return createInlineChoiceMarkerHtml({ id });
     }
@@ -51,9 +58,10 @@ export function parseMoodleCloze(bodyHtml: string, warnings: LmsIssue[]): Moodle
       id,
       label,
       responseBaseType: parsed.baseType,
+      correctResponse: parsed.answers[fullCredit]!.text,
       answers: parsed.answers.map((answer) => ({
         value: answer.text,
-        score: answer.score * parsed.weight,
+        score: scaledPoints(parsed.weight, answer.score),
         caseSensitive: parsed.caseSensitive,
       })),
     });
@@ -64,7 +72,7 @@ export function parseMoodleCloze(bodyHtml: string, warnings: LmsIssue[]): Moodle
     bodyHtml: replaced || "<p/>",
     inlineSlots,
     textSlots,
-    responseMode: "partial",
+    maximumScore,
   };
 }
 
@@ -130,7 +138,10 @@ function parseClozeSegment(inner: string, warnings: LmsIssue[]): MoodleClozeSegm
       message: "Cloze short-answer wildcards require explicit pattern conversion support.",
     });
   if (isShortAnswer) for (const answer of answers) answer.text = answer.text.replace(/\\\*/g, "*");
-  if (!answers.length) return null;
+  if (!answers.length) {
+    warnings.push({ code: "LMS_SCORING_REVIEW", message: "A Cloze blank has no usable answers." });
+    return null;
+  }
   return {
     kind: isMulti ? "inline_choice" : "text_entry",
     weight,

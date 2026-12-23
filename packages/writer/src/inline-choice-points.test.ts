@@ -118,7 +118,7 @@ describe("explicit dropdown point maxima", () => {
     },
   );
 
-  it("refuses to apply a point maximum to authored option mappings", () => {
+  it("refuses a maximum inconsistent with the mapped points", () => {
     const result = writeQti3AssessmentItemResult({
       ...dropdown(1),
       maximumScore: 3,
