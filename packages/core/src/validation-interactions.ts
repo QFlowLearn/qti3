@@ -21,6 +21,7 @@ import {
 import {
   isBooleanAttribute,
   isNonNegativeInteger,
+  parseNonNegativeInteger,
   requireIdentifier,
 } from "./validation-primitives.js";
 
@@ -729,11 +730,20 @@ function expectedResponseShape(
   if (interaction.type === "order" || interaction.type === "graphicOrder") {
     return { cardinalities: ["ordered"], baseTypes: ["identifier"] };
   }
-  if (interaction.type === "associate" || interaction.type === "graphicAssociate") {
-    return { cardinalities: ["single", "multiple"], baseTypes: ["pair"] };
-  }
-  if (interaction.type === "match" || interaction.type === "gapMatch") {
-    return { cardinalities: ["single", "multiple"], baseTypes: ["directedPair"] };
+  if (
+    interaction.type === "associate" ||
+    interaction.type === "graphicAssociate" ||
+    interaction.type === "match" ||
+    interaction.type === "gapMatch"
+  ) {
+    // ASI 5.8.2, 5.57.3, 5.59.2 and 5.89.2 default to one association. Zero means unlimited.
+    const maximum = parseNonNegativeInteger(interaction.attributes["max-associations"]) ?? 1;
+    return {
+      cardinalities: maximum === 1 ? ["single", "multiple"] : ["multiple"],
+      baseTypes: [
+        interaction.type === "match" || interaction.type === "gapMatch" ? "directedPair" : "pair",
+      ],
+    };
   }
   if (interaction.type === "graphicGapMatch") {
     return { cardinalities: ["multiple"], baseTypes: ["directedPair"] };

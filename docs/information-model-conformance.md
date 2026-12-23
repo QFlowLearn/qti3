@@ -28,6 +28,21 @@ unreviewed sections are unsupported. The [test execution acceptance review](test
 bypass findings, corrections, and remaining capability limits. Broader coverage of browser behavior, packaging, accessibility, expression
 semantics, and interaction combinations still requires review.
 
+## Response domains and scoring
+
+[Response domain tests](../packages/core/src/response-domains.test.ts) check the declaration
+and submitted value separately. For associate, graphic associate, match and gap match,
+`max-associations="0"` means unlimited and requires multiple cardinality, as does a limit
+above one. Graphic gap match always requires multiple directed pairs. A single-answer
+item must have a compatible limit. Correct the declaration or the limit to match the
+intended question before delivering it.
+
+[Mapping tests](../packages/core/src/processing-mapping.test.ts) and the response domain
+suite cover mapping type restrictions, default values, bounds, case sensitivity, repeated
+values, pair direction and overlapping areas. They use explicit expected scores. The schema
+gate validates the positive XML separately. These checks leave other processing operators,
+geometry edge cases and combinations with adaptive processing for later review.
+
 ## Inspect and reproduce
 
 After `pnpm build`, run:
@@ -79,8 +94,7 @@ both XML elements and attributes. For every accepted feature, identify its consu
 explicit rejection before delivery. Check namespace ownership and extension policy separately.
 
 The fixed-test acceptance audit now covers nested sections, reference attributes, weights, variable
-mappings, and navigation/submission modes at the execution boundary. Extend the ledger next to
-response domains and processing operators, followed by cross-feature session sequences and browser visibility.
+mappings, and navigation/submission modes at the execution boundary. Continue reviewing response domains and processing operators, followed by cross-feature session sequences and browser visibility.
 Generate bounded combinations of relevant attributes and actions; avoid a Cartesian product
 that only increases test count without new assertions. Use independent algorithms and fixed
 expected scores, then mutation-test the assertions that guard high-impact behavior.

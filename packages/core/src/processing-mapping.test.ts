@@ -1,3 +1,4 @@
+import { validQtiDocument } from "../../../tests/fixtures/valid-qti-document.js";
 import { describe, expect, it } from "vitest";
 import { createItemSession, parseQtiXml } from "./index.js";
 
@@ -32,8 +33,8 @@ describe("processing mapping", () => {
     }
   });
 
-  it("uses first-authored overlapping areas and counts each area once", () => {
-    const parsed = parseQtiXml(`
+  it("[ASI-AREA-PRIORITY] uses first-authored overlapping areas and counts each area once", () => {
+    const document = validQtiDocument(`
       <qti-assessment-item xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" identifier="overlap" title="Overlapping areas" time-dependent="false">
         <qti-response-declaration identifier="R" cardinality="multiple" base-type="point">
           <qti-area-mapping default-value="-1">
@@ -46,21 +47,21 @@ describe("processing mapping", () => {
         <qti-response-processing><qti-set-outcome-value identifier="SCORE"><qti-map-response-point identifier="R"/></qti-set-outcome-value></qti-response-processing>
       </qti-assessment-item>
     `);
-    expect(parsed.ok).toBe(true);
-    if (!parsed.document) throw new Error("Expected parsed item");
-    const session = createItemSession(parsed.document);
-    session.respond("R", ["10 10"]);
+    const session = createItemSession(document);
+    expect(session.respond("R", ["10 10"])).toEqual([]);
     expect(session.score().outcomes.SCORE).toBe(1);
-    session.respond("R", ["10 10", "11 11"]);
+    expect(session.respond("R", ["10 10", "11 11"])).toEqual([]);
     expect(session.score().outcomes.SCORE).toBe(1);
-    session.respond("R", ["10 10", "11 11", "50 50"]);
+    expect(session.respond("R", ["10 10", "11 11", "50 50"])).toEqual([]);
     expect(session.score().outcomes.SCORE).toBe(3);
-    session.respond("R", ["10 10", "200 200"]);
+    expect(session.respond("R", ["10 10", "200 200"])).toEqual([]);
     expect(session.score().outcomes.SCORE).toBe(0);
   });
 
-  it.each(["custom", "template"])("maps distinct values once through %s processing", (mode) => {
-    const parsed = parseQtiXml(`
+  it.each(["custom", "template"])(
+    "[ASI-MAP-DISTINCT] maps distinct values once through %s processing",
+    (mode) => {
+      const document = validQtiDocument(`
       <qti-assessment-item xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" identifier="duplicate-map" title="Duplicate mapping" time-dependent="false">
         <qti-response-declaration identifier="RESPONSE" cardinality="multiple" base-type="string">
           <qti-mapping default-value="-0.25" lower-bound="-1" upper-bound="2">
@@ -77,24 +78,24 @@ describe("processing mapping", () => {
         }
       </qti-assessment-item>
     `);
-    expect(parsed.diagnostics.filter((entry) => entry.severity === "error")).toEqual([]);
-    expect(parsed.ok).toBe(true);
-    if (!parsed.document) throw new Error("Expected parsed item");
-    const session = createItemSession(parsed.document);
-    session.respond("RESPONSE", ["B", "B", "C"]);
-    expect(session.score().outcomes.SCORE).toBe(1.5);
-    session.respond("RESPONSE", ["unknown", "unknown"]);
-    expect(session.score().outcomes.SCORE).toBe(-0.25);
-    session.respond("RESPONSE", ["B", "b"]);
-    expect(session.score().outcomes.SCORE).toBe(2);
-    session.respond("RESPONSE", ["B", "b", "C"]);
-    expect(session.score().outcomes.SCORE).toBe(2);
-    session.respond("RESPONSE", null);
-    expect(session.score().outcomes.SCORE).toBe(0);
-  });
+      const session = createItemSession(document);
+      expect(session.respond("RESPONSE", ["B", "B", "C"])).toEqual([]);
+      expect(session.score().outcomes.SCORE).toBe(1.5);
+      expect(session.respond("RESPONSE", ["unknown", "unknown"])).toEqual([]);
+      expect(session.score().outcomes.SCORE).toBe(-0.25);
+      expect(session.respond("RESPONSE", ["B", "b"])).toEqual([]);
+      expect(session.score().outcomes.SCORE).toBe(2);
+      expect(session.respond("RESPONSE", ["B", "b", "C"])).toEqual([]);
+      expect(session.score().outcomes.SCORE).toBe(2);
+      expect(session.respond("RESPONSE", null)).toEqual([]);
+      expect(session.score().outcomes.SCORE).toBe(0);
+    },
+  );
 
-  it.each(["multiple", "ordered"])("deduplicates QTI pair values in %s mappings", (cardinality) => {
-    const parsed = parseQtiXml(`
+  it.each(["multiple", "ordered"])(
+    "[ASI-MAP-PAIR] deduplicates QTI pair values in %s mappings",
+    (cardinality) => {
+      const document = validQtiDocument(`
       <qti-assessment-item xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" identifier="pair-map" title="Pair mapping" time-dependent="false">
         <qti-response-declaration identifier="R" cardinality="${cardinality}" base-type="pair">
           <qti-mapping default-value="0"><qti-map-entry map-key="A B" mapped-value="1"/></qti-mapping>
@@ -104,12 +105,11 @@ describe("processing mapping", () => {
         <qti-response-processing><qti-set-outcome-value identifier="SCORE"><qti-map-response identifier="R"/></qti-set-outcome-value></qti-response-processing>
       </qti-assessment-item>
     `);
-    expect(parsed.ok).toBe(true);
-    if (!parsed.document) throw new Error("Expected parsed item");
-    const session = createItemSession(parsed.document);
-    session.respond("R", ["A B", "B A", "A  B"]);
-    expect(session.score().outcomes.SCORE).toBe(1);
-  });
+      const session = createItemSession(document);
+      expect(session.respond("R", ["A B", "B A", "A  B"])).toEqual([]);
+      expect(session.score().outcomes.SCORE).toBe(1);
+    },
+  );
 
   it.each([
     ["string", "", 1],
@@ -118,8 +118,8 @@ describe("processing mapping", () => {
     ["string", 'case-sensitive="true"', 0],
     ["string", 'case-sensitive="1"', 0],
     ["identifier", 'case-sensitive="false"', 0],
-  ])("honors map-entry case rules for %s %s", (baseType, attribute, score) => {
-    const parsed = parseQtiXml(`
+  ])("[ASI-MAP-CASE] honors map-entry case rules for %s %s", (baseType, attribute, score) => {
+    const document = validQtiDocument(`
       <qti-assessment-item xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" identifier="case-map" title="Case mapping" time-dependent="false">
         <qti-response-declaration identifier="RESPONSE" cardinality="single" base-type="${baseType}">
           <qti-mapping default-value="0"><qti-map-entry map-key="London" mapped-value="1" ${attribute}/></qti-mapping>
@@ -129,13 +129,10 @@ describe("processing mapping", () => {
         <qti-response-processing><qti-set-outcome-value identifier="SCORE"><qti-map-response identifier="RESPONSE"/></qti-set-outcome-value></qti-response-processing>
       </qti-assessment-item>
     `);
-    expect(parsed.diagnostics.filter((entry) => entry.severity === "error")).toEqual([]);
-    expect(parsed.ok).toBe(true);
-    if (!parsed.document) throw new Error("Expected parsed item");
-    const session = createItemSession(parsed.document);
-    session.respond("RESPONSE", "LONDON");
+    const session = createItemSession(document);
+    expect(session.respond("RESPONSE", "LONDON")).toEqual([]);
     expect(session.score().outcomes.SCORE).toBe(score);
-    session.respond("RESPONSE", "London");
+    expect(session.respond("RESPONSE", "London")).toEqual([]);
     expect(session.score().outcomes.SCORE).toBe(1);
   });
 

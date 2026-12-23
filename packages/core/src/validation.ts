@@ -252,6 +252,23 @@ function isValidDeclarationBaseValue(value: string, baseType: QtiBaseType): bool
 function validateMapping(declaration: QtiResponseDeclaration, diagnostics: QtiDiagnostic[]): void {
   const mapping = declaration.mapping;
   if (!mapping) return;
+  if (declaration.cardinality === "record") {
+    diagnostics.push({
+      code: "mapping.cardinality",
+      severity: "error",
+      message: `Response ${declaration.identifier} has record cardinality and cannot use qti-mapping.`,
+      path: mapping.source?.path,
+      source: mapping.source,
+    });
+  } else if (declaration.baseType === "file" || declaration.baseType === "duration") {
+    diagnostics.push({
+      code: "mapping.baseType",
+      severity: "error",
+      message: `Response ${declaration.identifier} cannot use qti-mapping with base type ${declaration.baseType}.`,
+      path: mapping.source?.path,
+      source: mapping.source,
+    });
+  }
   const defaultValue = mapping.attributes["default-value"];
   if (defaultValue !== undefined && !isFiniteNumber(defaultValue)) {
     diagnostics.push({
@@ -275,6 +292,15 @@ function validateAreaMapping(
 ): void {
   const areaMapping = declaration.areaMapping;
   if (!areaMapping) return;
+  if (declaration.baseType !== "point" || declaration.cardinality === "record") {
+    diagnostics.push({
+      code: "areaMapping.baseType",
+      severity: "error",
+      message: `Response ${declaration.identifier} requires base type point for qti-area-mapping.`,
+      path: areaMapping.source?.path,
+      source: areaMapping.source,
+    });
+  }
   const defaultValue = areaMapping.attributes["default-value"];
   if (defaultValue !== undefined && !isFiniteNumber(defaultValue)) {
     diagnostics.push({

@@ -51,12 +51,18 @@ function allInteractionTests(interactionType: QtiInteractionType): string[] {
     "packages/a11y/src/a11y.test.ts",
     "tests/browser/player-interaction-sweep.spec.ts",
   ];
-  const extras: Partial<Record<QtiInteractionType, string[]>> = {
-    associate: [
-      ...browserKeyboardA11yTests,
+  if (
+    ["associate", "graphicAssociate", "match", "gapMatch", "graphicGapMatch"].includes(
+      interactionType,
+    )
+  ) {
+    base.push(
       "packages/core/src/association-contracts.test.ts",
-      "tests/browser/player-dom-behavior.spec.ts",
-    ],
+      "packages/core/src/response-domains.test.ts",
+    );
+  }
+  const extras: Partial<Record<QtiInteractionType, string[]>> = {
+    associate: [...browserKeyboardA11yTests, "tests/browser/player-dom-behavior.spec.ts"],
     choice: ["tests/browser/player-choice.spec.ts", "tests/browser/player-dom-behavior.spec.ts"],
     drawing: ["tests/browser/player-graphic.spec.ts"],
     endAttempt: ["tests/browser/player-dom-behavior.spec.ts", ...browserKeyboardA11yTests],

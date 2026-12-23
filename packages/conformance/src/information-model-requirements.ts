@@ -3,6 +3,245 @@ import type { QtiInformationModelRequirement } from "./information-model.js";
 /** Reviewed boundary-specific claims and explicit audit backlog; never inferred from element support. */
 export const qtiInformationModelRequirements = [
   {
+    id: "pair-shape",
+    sections: ["5.8", "5.59", "5.89", "5.115.2", "5.115.3"],
+    elements: [
+      "qti-associate-interaction",
+      "qti-graphic-associate-interaction",
+      "qti-match-interaction",
+    ],
+    boundary: "validate",
+    disposition: "implemented",
+    rule: "Associate and graphic associate bind to pair. Match binds to directedPair. All three accept single or multiple cardinality at a maximum of one.",
+    limitation:
+      "Checks the declaration shape and one valid submission per shape. Does not establish every endpoint constraint.",
+    evidence: [
+      { path: "packages/core/src/response-domains.test.ts", marker: "[ASI-PAIR-SHAPE]", cases: 3 },
+    ],
+  },
+  {
+    id: "graphic-gap-shape",
+    sections: ["5.60", "5.60.2"],
+    elements: ["qti-graphic-gap-match-interaction"],
+    boundary: "validate",
+    disposition: "implemented",
+    rule: "Graphic gap match requires a multiple directedPair response even when the item permits only one association.",
+    limitation:
+      "Declaration checks only. Repeated placement at a single hotspot is outside this claim.",
+    evidence: [
+      {
+        path: "packages/core/src/response-domains.test.ts",
+        marker: "[ASI-GRAPHIC-GAP-SHAPE]",
+        cases: 1,
+      },
+    ],
+  },
+  {
+    id: "pair-capacity",
+    sections: ["5.8.2", "5.57.3", "5.59.2", "5.60.2", "5.89.2"],
+    elements: [
+      "qti-associate-interaction",
+      "qti-graphic-associate-interaction",
+      "qti-match-interaction",
+      "qti-gap-match-interaction",
+      "qti-graphic-gap-match-interaction",
+    ],
+    boundary: "validate",
+    disposition: "implemented",
+    rule: "A zero or greater-than-one maximum association count requires multiple cardinality.",
+    limitation:
+      "Tests unlimited and two-pair configurations with distinct endpoints. Individual choice limits apply independently.",
+    evidence: [
+      {
+        path: "packages/core/src/response-domains.test.ts",
+        marker: "[ASI-PAIR-CAPACITY]",
+        cases: 10,
+      },
+    ],
+  },
+  {
+    id: "pair-default",
+    sections: ["5.8.2", "5.57.3", "5.59.2", "5.60.2", "5.89.2"],
+    elements: [
+      "qti-associate-interaction",
+      "qti-graphic-associate-interaction",
+      "qti-match-interaction",
+      "qti-gap-match-interaction",
+      "qti-graphic-gap-match-interaction",
+    ],
+    boundary: "validate",
+    disposition: "implemented",
+    rule: "Omitting max-associations limits a submitted response to one association.",
+    limitation:
+      "Submission validation for multiple responses. No claim about draft capture or UI behavior.",
+    evidence: [
+      {
+        path: "packages/core/src/response-domains.test.ts",
+        marker: "[ASI-PAIR-DEFAULT]",
+        cases: 5,
+      },
+    ],
+  },
+  {
+    id: "map-domain",
+    sections: ["5.88", "5.115.6"],
+    elements: ["qti-mapping", "qti-map-response"],
+    boundary: "validate",
+    disposition: "implemented",
+    rule: "Ordinary mappings exclude file and duration responses.",
+    limitation:
+      "Checks response declarations. Map-key syntax for other base types remains outside this claim.",
+    evidence: [
+      { path: "packages/core/src/response-domains.test.ts", marker: "[ASI-MAP-DOMAIN]", cases: 2 },
+    ],
+  },
+  {
+    id: "map-record",
+    sections: ["2.11.1.5", "5.115.3", "5.88", "7.22"],
+    elements: ["qti-mapping", "qti-map-response"],
+    boundary: "validate",
+    disposition: "implemented",
+    rule: "A record has no atomic base type for mapping and cannot be scored with map-response.",
+    limitation:
+      "Declaration validation rejects the mapping before processing. This does not cover record field access.",
+    evidence: [
+      { path: "packages/core/src/response-domains.test.ts", marker: "[ASI-MAP-RECORD]", cases: 1 },
+    ],
+  },
+  {
+    id: "area-domain",
+    sections: ["2.11.1.6", "5.115.7"],
+    elements: ["qti-area-mapping", "qti-map-response-point"],
+    boundary: "validate",
+    disposition: "implemented",
+    rule: "Only point responses may declare an area mapping.",
+    limitation:
+      "Negative cases cover string, identifier and integer. Geometry is checked separately.",
+    evidence: [
+      { path: "packages/core/src/response-domains.test.ts", marker: "[ASI-AREA-DOMAIN]", cases: 3 },
+    ],
+  },
+  {
+    id: "map-required",
+    sections: ["2.11.1.5", "2.11.1.6", "5.115.6", "5.115.7"],
+    elements: ["qti-mapping", "qti-map-response", "qti-area-mapping", "qti-map-response-point"],
+    boundary: "validate",
+    disposition: "implemented",
+    rule: "Each mapping expression requires its own corresponding table on the referenced response.",
+    limitation:
+      "Explicit expressions over a point variable with either no table or the other table. Template binding is separate.",
+    evidence: [
+      {
+        path: "packages/core/src/response-domains.test.ts",
+        marker: "[ASI-MAP-REQUIRED]",
+        cases: 2,
+      },
+    ],
+  },
+  {
+    id: "map-bounds",
+    sections: ["5.88.1", "5.88.2", "5.88.3", "7.22"],
+    elements: ["qti-mapping", "qti-map-response"],
+    boundary: "process",
+    disposition: "implemented",
+    rule: "Apply the default to unmapped values and bound the final container sum after adding credits and penalties.",
+    limitation:
+      "Multiple and ordered identifiers with finite signed weights. Excludes scalar and null inputs.",
+    evidence: [
+      { path: "packages/core/src/response-domains.test.ts", marker: "[ASI-MAP-BOUNDS]", cases: 2 },
+    ],
+  },
+  {
+    id: "map-default",
+    sections: ["5.88.3", "5.5.3"],
+    elements: ["qti-mapping", "qti-map-response", "qti-area-mapping", "qti-map-response-point"],
+    boundary: "process",
+    disposition: "implemented",
+    rule: "With no explicit default, a point outside the mapping contributes zero.",
+    limitation:
+      "Single points tested against an exact key and a rectangle. Does not specify unanswered behavior.",
+    evidence: [
+      { path: "packages/core/src/response-domains.test.ts", marker: "[ASI-MAP-DEFAULT]", cases: 2 },
+    ],
+  },
+  {
+    id: "map-distinct",
+    sections: ["2.11.1.5", "7.22"],
+    elements: ["qti-mapping", "qti-map-response"],
+    boundary: "process",
+    disposition: "implemented",
+    rule: "Repeated identical response values contribute only once, including values that use the default.",
+    limitation:
+      "Multiple strings through an explicit expression and the built-in map_response template.",
+    evidence: [
+      {
+        path: "packages/core/src/processing-mapping.test.ts",
+        marker: "[ASI-MAP-DISTINCT]",
+        cases: 2,
+      },
+    ],
+  },
+  {
+    id: "map-pair",
+    sections: ["7.22", "8.14"],
+    elements: ["qti-mapping", "qti-map-response"],
+    boundary: "process",
+    disposition: "implemented",
+    rule: "Reversing an undirected pair does not create a second scoreable value.",
+    limitation:
+      "Multiple and ordered pair containers with repeated endpoints and whitespace variants.",
+    evidence: [
+      { path: "packages/core/src/processing-mapping.test.ts", marker: "[ASI-MAP-PAIR]", cases: 2 },
+    ],
+  },
+  {
+    id: "map-direction",
+    sections: ["7.22", "8.14"],
+    elements: ["qti-mapping", "qti-map-response"],
+    boundary: "process",
+    disposition: "implemented",
+    rule: "Reversed directed pairs are distinct mapping inputs. Exact repetitions count once.",
+    limitation:
+      "Multiple and ordered directedPair containers. Submission choices are outside this processing check.",
+    evidence: [
+      {
+        path: "packages/core/src/response-domains.test.ts",
+        marker: "[ASI-MAP-DIRECTION]",
+        cases: 2,
+      },
+    ],
+  },
+  {
+    id: "map-case",
+    sections: ["7.21.3", "7.22"],
+    elements: ["qti-map-entry", "qti-map-response"],
+    boundary: "process",
+    disposition: "implemented",
+    rule: "String mapping defaults to case-insensitive comparison and honors explicit case sensitivity. Identifier keys remain case-sensitive.",
+    limitation:
+      "ASCII strings and identifiers with boolean and numeric XML spellings. Locale-specific folding is outside scope.",
+    evidence: [
+      { path: "packages/core/src/processing-mapping.test.ts", marker: "[ASI-MAP-CASE]", cases: 6 },
+    ],
+  },
+  {
+    id: "area-priority",
+    sections: ["2.11.1.6", "5.5", "5.5.3", "7.4"],
+    elements: ["qti-area-mapping", "qti-map-response-point", "qti-area-map-entry"],
+    boundary: "process",
+    disposition: "implemented",
+    rule: "The first matching area wins and contributes at most once, even when later points overlap it. Unmatched points use the default.",
+    limitation:
+      "Multiple points in nested rectangles. Polygon edges and image coordinate scaling are outside scope.",
+    evidence: [
+      {
+        path: "packages/core/src/processing-mapping.test.ts",
+        marker: "[ASI-AREA-PRIORITY]",
+        cases: 1,
+      },
+    ],
+  },
+  {
     id: "fixed-section-instruction-writing",
     sections: ["4.2.14", "5.160", "5.160.1", "5.160.2"],
     elements: ["qti-rubric-block"],
