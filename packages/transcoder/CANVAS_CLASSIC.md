@@ -4,6 +4,15 @@
 deliberately separate from `qti12-standard@1`: callers must request it by name, and standards
 output is not made Canvas-specific.
 
+## Multiple-answer grading
+
+The [Canvas exporter](https://github.com/instructure/canvas-lms/blob/1c9f0bb8013ed69c4f2efe11fd483025469b7e6c/lib/cc/qti/qti_items.rb)
+writes an exact-set condition. [Classic Quizzes grading](https://community.instructure.com/en/instructure/kb/articles/661005-how-do-i-create-a-multiple-answers-quiz-question)
+awards equal shares for correct selections and deducts a share for each incorrect
+selection. Check a partial response and a response containing a distractor in Canvas
+before delivery. The export reports `profile.canvas.scoring.multiple_answers_review`
+for automatic multiple-answer choice items.
+
 ## Evidence baseline
 
 The profile is based on source and fixtures pinned to these revisions:

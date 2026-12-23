@@ -8,6 +8,15 @@ The profile does not target the course-import option that converts Classic Quizz
 Quizzes. That workflow passes through a separate migration service and is not treated as equivalent
 to direct New Quizzes import.
 
+## Multiple-answer grading
+
+The XML requires an exact answer set. In New Quizzes, verify the
+[grading setting](https://community.instructure.com/en/instructure/kb/articles/661058-how-do-i-create-a-multiple-answer-question-in-new-quizzes)
+after import. Choose Exact Match to reproduce the XML or review partial credit
+with penalties separately. Neither setting encodes arbitrary per-answer weights.
+The export reports `profile.canvas.scoring.multiple_answers_review` for automatic
+multiple-answer choice items.
+
 ## Evidence status
 
 The profile is source-derived. A live Canvas New Quizzes import has not been performed, so

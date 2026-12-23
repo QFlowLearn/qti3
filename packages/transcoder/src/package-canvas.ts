@@ -1,3 +1,4 @@
+import { sumQtiPoints } from "@longsightgroup/qti3-core";
 import type { QtiTranscodeFile } from "./types.js";
 import { relativePackagePath } from "./package-manifest.js";
 import { escapeXmlAttribute, escapeXmlText } from "./xml.js";
@@ -18,12 +19,20 @@ export function serializeCanvasQti12Package(
 ): CanvasQti12PackageFiles {
   const assessmentPath = "assessment_qti.xml";
   const metadataPath = "assessment_meta.xml";
+  const itemPoints: number[] = [];
   const itemXml = items
     .map((item) => {
       if (typeof item.data !== "string") {
         throw new Error(`Canvas assessment item ${item.path} is not XML text.`);
       }
       const fragment = extractQti12Item(item.data);
+      const match = fragment.match(
+        /<fieldlabel>points_possible<\/fieldlabel><fieldentry>([^<]+)<\/fieldentry>/,
+      );
+      const points = Number(match?.[1]);
+      if (!Number.isFinite(points))
+        throw new Error(`Missing or invalid point maximum for Canvas item ${item.path}.`);
+      itemPoints.push(points);
       return rewriteCanvasAssetReferences(fragment, item.path, assets, assetOwners);
     })
     .join("\n      ");
@@ -44,17 +53,9 @@ export function serializeCanvasQti12Package(
   </assessment>
 </questestinterop>`,
   };
-  const points = items.reduce((total, item) => {
-    if (typeof item.data !== "string") return total;
-    const match = item.data.match(
-      /<fieldlabel>points_possible<\/fieldlabel><fieldentry>([^<]+)<\/fieldentry>/,
-    );
-    const value = Number(match?.[1]);
-    return Number.isFinite(value) ? total + value : total;
-  }, 0);
   const metadata: QtiTranscodeFile = {
     path: metadataPath,
-    data: canvasAssessmentMetadata(safeIdentifier, title, points),
+    data: canvasAssessmentMetadata(safeIdentifier, title, sumQtiPoints(itemPoints)),
   };
   const assetResources = assets
     .map(

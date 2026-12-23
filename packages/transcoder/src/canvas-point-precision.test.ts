@@ -25,9 +25,10 @@ function pointedChoice(identifier: string, maximumScore: number): string {
 }
 
 // The XML export must not choose a decimal-place rounding policy for the author.
-// These independent binary-exact totals distinguish per-item rounding from aggregation.
+// Check both per-item precision and decimal aggregation.
 describe("Canvas fractional point maxima", () => {
   for (const [left, right, total] of [
+    [0.1, 0.2, 0.3],
     [3.125, 1.375, 4.5],
     [0.00390625, 0.00390625, 0.0078125],
   ] as const) {

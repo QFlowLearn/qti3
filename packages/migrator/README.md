@@ -155,6 +155,13 @@ starting at zero and no separate point scale or vendor question type. Positive c
 form the answer key. Unlisted choices earn zero. Branching, repeated labels, score overrides
 and unsupported scales return `qti12_response_processing_unsupported` even under safe repair.
 Canvas choice and true/false items with a 100-percent award use `points_possible` once.
+Numeric answer IDs are resolved against the original labels before conversion.
+For `multiple_answers_question`, every label must occur exactly once as a required
+selection or an exclusion. The result awards the item maximum only for the exact
+set. The `qti12_canvas_exact_set_review` warning asks the host to check whether
+the original quiz awarded partial credit or deductions that the XML cannot recover.
+An unknown answer, a label collision or an incomplete set blocks conversion under
+both repair policies.
 Duplicate point fields and unrecognized automatic grading scales block conversion.
 Canvas matching conditions that add 50 points per pair remain unsupported.
 

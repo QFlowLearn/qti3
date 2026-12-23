@@ -54,7 +54,7 @@
 - Scoring policy: automatic
 - Fallback: choice
 - Golden SHA-256: `93c640bdc4f563e4b55c42189a1835ffba415e90a515bbc53ec17832a2b0d124`
-- Executed evidence: source-semantic, target-semantic, golden-fixture, reverse-migration-unsupported:qti12_response_processing_unsupported, behavior, visible-content, assets, keyboard, accessibility
+- Executed evidence: source-semantic, target-semantic, golden-fixture, reverse-migration, behavior, visible-content, assets, keyboard, accessibility
 
 ## `canvas-classic-quizzes@1/graphicAssociate`
 
@@ -62,7 +62,7 @@
 - Scoring policy: automatic
 - Fallback: choice
 - Golden SHA-256: `2027dc863828baa8bda7e70656f66484c64e728318a91fa383f1c3d44b414421`
-- Executed evidence: source-semantic, target-semantic, golden-fixture, reverse-migration-unsupported:qti12_response_processing_unsupported, behavior, visible-content, assets, keyboard, accessibility
+- Executed evidence: source-semantic, target-semantic, golden-fixture, reverse-migration, behavior, visible-content, assets, keyboard, accessibility
 
 ## `canvas-classic-quizzes@1/graphicGapMatch`
 
@@ -70,7 +70,7 @@
 - Scoring policy: automatic
 - Fallback: choice
 - Golden SHA-256: `cfce85b8600b9ed10e5cdb284cfa6141f172f0972f48803c52c02e7835d3411b`
-- Executed evidence: source-semantic, target-semantic, golden-fixture, reverse-migration-unsupported:qti12_response_processing_unsupported, behavior, visible-content, assets, keyboard, accessibility
+- Executed evidence: source-semantic, target-semantic, golden-fixture, reverse-migration, behavior, visible-content, assets, keyboard, accessibility
 
 ## `canvas-classic-quizzes@1/graphicOrder`
 

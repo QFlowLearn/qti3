@@ -99,6 +99,11 @@ export function qti12MetadataField(item: XmlElement, label: string): string | un
   return entry ? textOf(entry).trim() : undefined;
 }
 
+// Numeric Canvas IDs need the same positional fallback in the key and the presentation.
+export function qti12LabelIdentifier(raw: string | null, index: number, prefix: string): string {
+  return normalizeIdentifier(raw, `${prefix}_${index + 1}`);
+}
+
 export function qti12ResponseIdentifiers(sourceResponseIdentifier: string): {
   readonly source: string;
   readonly target: "RESPONSE";

@@ -96,6 +96,10 @@ They do not establish complete QTI conformance or replace browser, schema, and e
 - [Vendor scoring](../packages/migrator/src/vendor-scoring.test.ts) verifies Canvas
   percentage conversion and Moodle choice grading against explicit grades and
   maxima, including zero-point items, fractional marks, deductions, and rounded weights.
+  The Canvas cases exercise numeric IDs, true/false keys and every subset of a
+  three-choice exact-set question through both Canvas profiles. A weighted source
+  checks the downgrade warning and the grades actually encoded by the export.
+  These checks exercise XML exchange, not a live Canvas installation.
   The Moodle cases check QTI 2.1, QTI 2.2 and Moodle XML reimport under both repair
   policies. They score every subset of a 70%, 30%, −50% question and distinguish
   a partially correct single answer from the full-credit key. A question-bank export
@@ -187,6 +191,7 @@ in a temporary source copy to pass. It then makes the following changes one at a
 - bypass ZIP checksums, ignore missing media or drop manifest-only attachments
 - sum assessment points in binary, reverse branch priority, branch early or lose the last saved score
 - use a partial answer as a Cloze key, round a blank weight in binary or omit the second blank
+- accept a missing Canvas exclusion or sum Canvas item maxima in binary
 - discard an unknown vendor scale, drop a Moodle deduction on import or export,
   assign weights by entry position or scale mapped points twice
 - grade an ordered response as an unordered set

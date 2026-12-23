@@ -13,6 +13,7 @@ import {
   directTextOf,
   inferImageDimensions,
   qti12AreaToShape,
+  qti12LabelIdentifier,
   qti12ResponseIdentifiers,
 } from "./qti12-classify.js";
 import { applyRepairPolicy, isRepairBlocked, repairDiagnostics } from "./repair-policy.js";
@@ -400,7 +401,7 @@ function responseChoices(
   prefix: string,
 ): Qti3AuthoringChoice[] {
   return findAllDescendantsByLocalName(response, "response_label").map((label, index) => ({
-    identifier: normalizeIdentifier(attr(label, "ident"), `${prefix}_${index + 1}`),
+    identifier: qti12LabelIdentifier(attr(label, "ident"), index, prefix),
     contentHtml: qti3TrustedXmlFragment(content.materialHtml(label)),
     text: textOf(label) || undefined,
     fixed: attr(label, "rshuffle")?.toLowerCase() === "no",

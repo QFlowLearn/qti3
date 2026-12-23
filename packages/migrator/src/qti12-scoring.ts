@@ -1,6 +1,10 @@
 import type { Qti3ChoiceMapping } from "@longsightgroup/qti3-writer";
 import { prepareQti12Feedback } from "./qti12-feedback.js";
-import { qti12MetadataField } from "./qti12-classify.js";
+import {
+  qti12LabelIdentifier,
+  qti12MetadataField,
+  qti12ResponseIdentifiers,
+} from "./qti12-classify.js";
 import type { Qti12ItemClassification } from "./qti12-classify.js";
 import { normalizeIdentifier } from "./text.js";
 import { diagnostic } from "./diagnostics.js";
@@ -61,14 +65,23 @@ function prepareScoringProgram(
   sourceBank: boolean,
 ): PreparedQti12Scoring {
   const questionType = qti12MetadataField(item, "question_type");
+  const canvasMultiple = questionType === "multiple_answers_question";
+  if (canvasMultiple && kind !== "choice") return refuseScoring(path);
   const canvasChoice =
     kind === "choice" &&
-    (questionType === "multiple_choice_question" || questionType === "true_false_question");
+    (canvasMultiple ||
+      questionType === "multiple_choice_question" ||
+      questionType === "true_false_question");
   const points = qti12MetadataField(item, "points_possible")?.trim();
-  const pointFields = findAllDescendantsByLocalName(item, "qtimetadatafield").filter(
-    (field) => textOf(findDescendantByLocalName(field, "fieldlabel")).trim() === "points_possible",
+  const fields = findAllDescendantsByLocalName(item, "qtimetadatafield").map((field) =>
+    textOf(findDescendantByLocalName(field, "fieldlabel")).trim(),
   );
-  if (pointFields.length > 1 || (pointFields.length === 1 && points === undefined))
+  const pointFields = fields.filter((label) => label === "points_possible").length;
+  if (
+    fields.filter((label) => label === "question_type").length > 1 ||
+    pointFields > 1 ||
+    (pointFields === 1 && points === undefined)
+  )
     return refuseScoring(path);
   // An unassigned bank question still has an explicit 0..100 percentage program.
   // Retain that source scale for review; the host blocks acceptance until real points are assigned.
@@ -170,12 +183,18 @@ function prepareScoringProgram(
     if (declarations.length !== 1 || Number(attr(declarations[0], "maxvalue")) !== 100)
       return refuseScoring(path);
   }
-  const comparisons = parseCondition(item, condition, award);
+  const predicate = awardPredicate(condition, award);
+  if (!predicate) return refuseScoring(path);
+  const comparisons = canvasChoice
+    ? canvasComparisons(item, predicate, canvasMultiple)
+    : parseCondition(item, predicate);
   if (!comparisons) return refuseScoring(path);
   const correct = new Map<string, string[]>();
   const caseSensitive = new Map<string, boolean>();
   for (const comparison of comparisons) {
-    correct.set(comparison.identifier, [comparison.value]);
+    const answers = correct.get(comparison.identifier) ?? [];
+    answers.push(comparison.value);
+    correct.set(comparison.identifier, answers);
     caseSensitive.set(comparison.identifier, comparison.caseSensitive);
   }
   return {
@@ -183,16 +202,28 @@ function prepareScoringProgram(
     correct,
     caseSensitive,
     maximumScore,
-    diagnostics: unassignedBankPoints
-      ? [
-          diagnostic(
-            "qti12_bank_points_unassigned",
-            "warning",
-            "This Canvas bank question has no assigned points. Its prompt, choices, answer key and original 0–100 percentage scoring scale are retained for review; 100 is not an assigned point ceiling. Assign points in the source bank or assessment and import again before delivery.",
-            { path, sourceFormat: "qti12" },
-          ),
-        ]
-      : [],
+    diagnostics: [
+      ...(canvasMultiple
+        ? [
+            diagnostic(
+              "qti12_canvas_exact_set_review",
+              "warning",
+              "The Canvas XML awards full credit only for the exact answer set. Check the original quiz for partial credit or deductions before delivery.",
+              { path, sourceFormat: "qti12" },
+            ),
+          ]
+        : []),
+      ...(unassignedBankPoints
+        ? [
+            diagnostic(
+              "qti12_bank_points_unassigned",
+              "warning",
+              "This Canvas bank question has no assigned points. Its prompt, choices, answer key and original 0–100 percentage scoring scale are retained for review; 100 is not an assigned point ceiling. Assign points in the source bank or assessment and import again before delivery.",
+              { path, sourceFormat: "qti12" },
+            ),
+          ]
+        : []),
+    ],
   };
 }
 
@@ -310,11 +341,7 @@ function supportedDefaults(item: XmlElement, maximum: number): boolean {
   );
 }
 
-function parseCondition(
-  item: XmlElement,
-  condition: XmlElement,
-  award: number,
-): readonly PositiveComparison[] | undefined {
+function awardPredicate(condition: XmlElement, award: number): XmlElement | undefined {
   const children = childElements(condition);
   if (children.some((child) => !["conditionvar", "setvar"].includes(localName(child))))
     return undefined;
@@ -329,9 +356,76 @@ function parseCondition(
     !predicate ||
     !["set", "add"].includes((attr(action, "action") ?? "Set").toLowerCase()) ||
     (attr(action, "varname") ?? "SCORE") !== "SCORE" ||
+    childElements(action).length ||
     Number(textOf(action)) !== award
   )
     return undefined;
+  return predicate;
+}
+
+// Canvas exports a conjunction containing one comparison per label. An omitted
+// exclusion would allow extra answers, which QTI 3 match_correct would reject.
+function canvasComparisons(
+  item: XmlElement,
+  predicate: XmlElement,
+  multiple: boolean,
+): PositiveComparison[] | undefined {
+  const response = findDescendantByLocalName(item, "response_lid");
+  const render = findDescendantByLocalName(response, "render_choice");
+  const id = attr(response, "ident");
+  if (
+    !id ||
+    !render ||
+    (attr(response, "rcardinality") ?? "single").toLowerCase() !==
+      (multiple ? "multiple" : "single") ||
+    (multiple && (attr(render, "minnumber") !== null || attr(render, "maxnumber") !== null))
+  )
+    return undefined;
+  const labels = new Map<string, string>();
+  for (const [index, label] of findAllDescendantsByLocalName(render, "response_label").entries()) {
+    const raw = attr(label, "ident");
+    if (!raw || labels.has(raw)) return undefined;
+    labels.set(raw, qti12LabelIdentifier(raw, index, "CHOICE"));
+  }
+  if (new Set(labels.values()).size !== labels.size) return undefined;
+  const [root, ...extra] = childElements(predicate);
+  if (!root || extra.length || (multiple && localName(root) !== "and")) return undefined;
+  const terms = multiple ? childElements(root) : parsePositiveConjunction(root);
+  if (!terms || (!multiple && terms.length !== 1)) return undefined;
+  const keys: PositiveComparison[] = [];
+  for (const term of terms) {
+    const excluded = localName(term) === "not";
+    const children = childElements(term);
+    const test = excluded ? children[0] : term;
+    if (
+      !test ||
+      (excluded && children.length !== 1) ||
+      localName(test) !== "varequal" ||
+      childElements(test).length ||
+      attr(test, "respident") !== id ||
+      attr(test, "index") !== null ||
+      (attr(test, "case") ?? "yes").toLowerCase() !== "yes"
+    )
+      return undefined;
+    const raw = test.textContent ?? "";
+    const key = labels.get(raw);
+    if (!key) return undefined;
+    labels.delete(raw);
+    if (!excluded)
+      keys.push({
+        identifier: qti12ResponseIdentifiers(id).source,
+        value: key,
+        caseSensitive: true,
+      });
+  }
+  if (!keys.length || (multiple && labels.size !== 0)) return undefined;
+  return keys;
+}
+
+function parseCondition(
+  item: XmlElement,
+  predicate: XmlElement,
+): readonly PositiveComparison[] | undefined {
   const nodes = parsePositiveConjunction(predicate);
   if (!nodes) return undefined;
   const responses = ["response_lid", "response_str", "response_grp"].flatMap((tag) =>

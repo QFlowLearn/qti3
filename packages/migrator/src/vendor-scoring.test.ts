@@ -75,6 +75,153 @@ it.each([
   }
 });
 
+// Canvas exports answer IDs as strings, including purely numeric IDs.
+const numericCanvas = canvasChoiceXml("2.5")
+  .replace("Which city is in France?", "Which city is in Germany?")
+  .replace('ident="A"', 'ident="101"')
+  .replace('ident="B"', 'ident="202"')
+  .replace(">A</varequal>", ">202</varequal>");
+const excludeFirst = '<not><varequal respident="response1">101</varequal></not>';
+const multipleCanvas = numericCanvas
+  .replace("multiple_choice_question", "multiple_answers_question")
+  .replace('rcardinality="Single"', 'rcardinality="Multiple"')
+  .replace("Which city is in Germany?", "Which cities are outside France?")
+  .replace(
+    "</render_choice>",
+    '<response_label ident="303"><material><mattext>Rome</mattext></material></response_label></render_choice>',
+  )
+  .replace("<conditionvar>", `<conditionvar><and>${excludeFirst}`)
+  .replace(
+    "</conditionvar>",
+    '<varequal respident="response1">303</varequal></and></conditionvar>',
+  );
+
+const first = "CHOICE_1",
+  second = "CHOICE_2",
+  third = "CHOICE_3";
+const canvasCases: [string, string, Grade[]][] = [
+  [
+    "numeric single-answer key",
+    numericCanvas,
+    [
+      [null, 0],
+      [first, 0],
+      [second, 2.5],
+    ],
+  ],
+  [
+    "true/false key",
+    numericCanvas
+      .replaceAll("response1", "1888")
+      .replace("multiple_choice_question", "true_false_question")
+      .replace("Which city is in Germany?", "Berlin is in France.")
+      .replace(">Paris<", ">True<")
+      .replace(">Berlin<", ">False<"),
+    [
+      [null, 0],
+      [first, 0],
+      [second, 2.5],
+    ],
+  ],
+  [
+    "multiple-answer exact set",
+    multipleCanvas,
+    [
+      [null, 0],
+      [[first], 0],
+      [[second], 0],
+      [[third], 0],
+      [[first, second], 0],
+      [[first, third], 0],
+      [[second, third], 2.5],
+      [[third, second], 2.5],
+      [[first, second, third], 0],
+    ],
+  ],
+];
+
+it.each(canvasCases)(
+  "preserves the Canvas %s through both quiz profiles",
+  async (_, xml, grades) => {
+    for (const repairPolicy of ["none", "safe"] as const) {
+      const item = (await migrateQtiToQti3({ xml }, { repairPolicy })).items[0];
+      if (!item.xml) throw new Error(JSON.stringify(item.diagnostics));
+      checkGrades(item.xml, 2.5, grades);
+      if (xml === multipleCanvas)
+        expect(item.diagnostics).toContainEqual(
+          expect.objectContaining({ code: "qti12_canvas_exact_set_review", severity: "warning" }),
+        );
+      for (const profile of ["canvas-classic-quizzes@1", "canvas-new-quizzes@1"] as const) {
+        const out = transcodeQti3Item({ kind: "xml", xml: item.xml }, { profile });
+        if (!out.ok) throw new Error(JSON.stringify(out.diagnostics));
+        const restored = (await migrateQtiToQti3({ xml: out.xml }, { repairPolicy })).items[0];
+        if (!restored.xml) throw new Error(JSON.stringify(restored.diagnostics));
+        checkGrades(restored.xml, 2.5, grades);
+      }
+    }
+  },
+);
+
+it.each([
+  [
+    "duplicate question type",
+    multipleCanvas.replace(
+      "</qtimetadata>",
+      "<qtimetadatafield><fieldlabel>question_type</fieldlabel><fieldentry>multiple_choice_question</fieldentry></qtimetadatafield></qtimetadata>",
+    ),
+  ],
+  ["normalized ID collision", multipleCanvas.replaceAll("303", "CHOICE_2")],
+  ["missing exclusion", multipleCanvas.replace(excludeFirst, "")],
+  ["contradictory comparison", multipleCanvas.replace(">101</varequal>", ">202</varequal>")],
+  ["wrong response", multipleCanvas.replace('respident="response1"', 'respident="other"')],
+  ["indexed comparison", multipleCanvas.replace("<varequal ", '<varequal index="1" ')],
+  ["changed percentage", multipleCanvas.replace(">100</setvar>", ">75</setvar>")],
+  ["unknown single-answer key", numericCanvas.replace(">202</varequal>", ">999</varequal>")],
+])("rejects a Canvas %s without guessing a grade", async (_, xml) => {
+  for (const repairPolicy of ["none", "safe"] as const) {
+    const item = (await migrateQtiToQti3({ xml }, { repairPolicy })).items[0];
+    expect(item.xml).toBeUndefined();
+    expect(item.diagnostics).toContainEqual(
+      expect.objectContaining({ code: "qti12_response_processing_unsupported", severity: "error" }),
+    );
+  }
+});
+
+it.each(["canvas-classic-quizzes@1", "canvas-new-quizzes@1"] as const)(
+  "reports lost weights and reimports the exact-set rule actually emitted by %s",
+  async (profile) => {
+    const source = migrateMoodleXmlToQti3({ xml: moodle("2.5", ["70", "30", "-50"]) }).items[0].xml;
+    if (!source) throw new Error("Missing weighted question");
+    checkGrades(source, 2.5, [
+      [[a], 1.75],
+      [[a, c], 0.5],
+      [[a, b], 2.5],
+    ]);
+    const out = transcodeQti3Item({ kind: "xml", xml: source }, { profile });
+    if (!out.ok) throw new Error(JSON.stringify(out.diagnostics));
+    expect(out.diagnostics).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "profile.canvas.scoring.choice_rebuilt",
+          severity: "warning",
+        }),
+        expect.objectContaining({
+          code: "profile.canvas.scoring.multiple_answers_review",
+          severity: "warning",
+        }),
+      ]),
+    );
+    const restored = (await migrateQtiToQti3({ xml: out.xml }, { repairPolicy: "none" })).items[0];
+    if (!restored.xml) throw new Error(JSON.stringify(restored.diagnostics));
+    checkGrades(restored.xml, 2.5, [
+      [[a], 0],
+      [[a, c], 0],
+      [[a, b], 2.5],
+      [[a, b, c], 0],
+    ]);
+  },
+);
+
 function moodle(points: string, percentages: string[], single = false) {
   return `<quiz><question type="multichoice"><name><text>Weights</text></name><questiontext format="html"><text>Choose</text></questiontext><defaultgrade>${points}</defaultgrade><single>${single}</single>${percentages.map((fraction, i) => `<answer fraction="${fraction}"><text>Choice ${i + 1}</text></answer>`).join("")}</question></quiz>`;
 }

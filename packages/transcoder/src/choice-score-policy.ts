@@ -40,14 +40,27 @@ export function choiceScoreReconstructionWarnings(input: {
   readonly path?: string | undefined;
 }): readonly QtiTranscodeDiagnostic[] {
   const interaction = input.interaction;
-  if (
-    interaction?.type !== "choice" ||
-    input.scoring !== "automatic" ||
-    reproducesNativeChoiceScore(input.item, interaction, input.profile)
-  )
-    return [];
-  const warning = choiceRebuildWarning[input.profile];
-  return [{ code: warning.code, severity: "warning", message: warning.message, path: input.path }];
+  if (interaction?.type !== "choice" || input.scoring !== "automatic") return [];
+  const diagnostics: QtiTranscodeDiagnostic[] = [];
+  if (!reproducesNativeChoiceScore(input.item, interaction, input.profile)) {
+    const warning = choiceRebuildWarning[input.profile];
+    diagnostics.push({
+      code: warning.code,
+      severity: "warning",
+      message: warning.message,
+      path: input.path,
+    });
+  }
+  if (input.profile === "canvas" && interaction.responseCardinality === "multiple") {
+    diagnostics.push({
+      code: "profile.canvas.scoring.multiple_answers_review",
+      severity: "warning",
+      path: input.path,
+      message:
+        "The XML requires an exact answer set. Classic Quizzes awards partial credit with deductions. In New Quizzes, check that Exact Match is selected if you want all-or-nothing grading.",
+    });
+  }
+  return diagnostics;
 }
 
 function reproducesNativeChoiceScore(
