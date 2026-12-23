@@ -158,6 +158,7 @@ try {
       "packages/core/src/processing-type-contracts.test.ts",
       "packages/core/src/scoring-boundary-regressions.test.ts",
       "packages/core/src/fractional-mapping.test.ts",
+      "packages/core/src/attempt-corruption.test.ts",
       "packages/migrator/src/fractional-roundtrip.test.ts",
       "packages/migrator/src/interaction-grades.test.ts",
       "packages/migrator/src/multiple-response.test.ts",

@@ -312,13 +312,17 @@ function createTrustedItemSession(
   sessionEnvironment: QtiSessionEnvironment = {},
 ): { ok: true; session: QtiItemSession } | { ok: false; diagnostics: QtiDiagnostic[] } {
   try {
-    return {
-      ok: true,
-      session: createItemSession(parsed.document, priorState ?? undefined, {
-        ...sessionEnvironment,
-        allowedUndeclaredResponseIdentifiers,
-      }),
-    };
+    const session = createItemSession(parsed.document, priorState ?? undefined, {
+      ...sessionEnvironment,
+      allowedUndeclaredResponseIdentifiers,
+    });
+    // Headless hosts need not create a shuffle, but a supplied order must be valid.
+    if (priorState?.presentation) {
+      const presentation = session.presentation();
+      if (!presentation.ok)
+        return { ok: false, diagnostics: [...existingDiagnostics, ...presentation.diagnostics] };
+    }
+    return { ok: true, session };
   } catch (error) {
     return {
       ok: false,

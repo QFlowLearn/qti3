@@ -364,20 +364,6 @@ export class QtiAssessmentItemPlayer extends PlayerElementHost {
       ),
       ...playerDiagnostics.filter((diagnostic) => diagnostic.severity === "error"),
     ];
-    const serializedValidation = options.state?.validationMessages.length
-      ? splitSerializedValidationMessages(options.state.validationMessages)
-      : undefined;
-    const nextAuthoringDiagnostics = cloneDiagnostics(
-      serializedValidation
-        ? [...loadTimeAuthoringDiagnostics, ...serializedValidation.authoringDiagnostics]
-        : loadTimeAuthoringDiagnostics,
-    );
-    const nextValidationMessages = cloneDiagnostics(
-      serializedValidation
-        ? serializedValidation.validationMessages
-        : responseValidationMessages(options.state?.validationMessages ?? []),
-    );
-
     this.emitDiagnostics([...result.diagnostics, ...playerDiagnostics]);
     if (!this.isCurrentLoad(generation)) return;
 
@@ -394,6 +380,20 @@ export class QtiAssessmentItemPlayer extends PlayerElementHost {
       this.transitionCurrentLoadToError(generation, prepared.diagnostics, prepared.message);
       return;
     }
+    const serializedValidation = options.state?.validationMessages.length
+      ? splitSerializedValidationMessages(options.state.validationMessages)
+      : undefined;
+    const nextAuthoringDiagnostics = cloneDiagnostics(
+      serializedValidation
+        ? [...loadTimeAuthoringDiagnostics, ...serializedValidation.authoringDiagnostics]
+        : loadTimeAuthoringDiagnostics,
+    );
+    const nextValidationMessages = cloneDiagnostics(
+      serializedValidation
+        ? serializedValidation.validationMessages
+        : responseValidationMessages(options.state?.validationMessages ?? []),
+    );
+
     const { session: nextSession, presentationInteractions } = prepared;
     if (options.status) {
       const diagnostics = nextSession.setStatus(options.status);

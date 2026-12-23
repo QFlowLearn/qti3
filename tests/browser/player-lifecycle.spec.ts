@@ -1382,3 +1382,47 @@ test("restored adaptive completion locks responses and reports rejected host mut
     "session.completed",
   ]);
 });
+
+test("corrupt restore preserves the active answer and malformed load emits a diagnostic", async ({
+  page,
+}) => {
+  const fixture = interactionFixtures.find((item) => item.id === "choice-reference");
+  if (!fixture) throw new Error("Missing choice fixture");
+  await page.goto("/");
+  await pasteXml(page, fixture.xml);
+  const player = page.locator("qti-assessment-item-player");
+  await player.getByRole("radio").first().check();
+  const restored = await player.evaluate((element) => {
+    const saved = element.serialize();
+    if (!saved) throw new Error("Missing live attempt");
+    const codes: string[] = [];
+    let restores = 0;
+    element.addEventListener("qti-diagnostics", (event) => {
+      const { diagnostics } = (event as CustomEvent<{ diagnostics: { code: string }[] }>).detail;
+      codes.push(...diagnostics.map((entry) => entry.code));
+    });
+    element.addEventListener("qti-restore", () => restores++);
+    element.restore({ ...saved, responses: { RESPONSE: "UNKNOWN" } });
+    return { codes, restores, before: saved.responses, after: element.serialize()?.responses };
+  });
+  expect(restored.codes).toContain("player.restoreState");
+  expect(restored.restores).toBe(0);
+  expect(restored.after).toEqual(restored.before);
+  await expect(player.getByRole("radio").first()).toBeChecked();
+
+  const loaded = await player.evaluate(async (element, xml) => {
+    const saved = element.serialize();
+    if (!saved) throw new Error("Missing live attempt");
+    const codes: string[] = [];
+    element.addEventListener("qti-diagnostics", (event) => {
+      const { diagnostics } = (event as CustomEvent<{ diagnostics: { code: string }[] }>).detail;
+      codes.push(...diagnostics.map((entry) => entry.code));
+    });
+    const broken = JSON.parse(JSON.stringify({ ...saved, validationMessages: null }));
+    await element.loadXml(xml, { state: broken });
+    return { codes, state: element.serialize() };
+  }, fixture.xml);
+  expect(loaded.codes).toContain("player.restoreState");
+  expect(loaded.state).toBeUndefined();
+  await expect(player.getByText("Unable to restore QTI state.")).toBeVisible();
+});

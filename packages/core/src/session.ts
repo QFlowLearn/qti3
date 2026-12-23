@@ -34,7 +34,7 @@ import { seededRandom } from "./processing-random.js";
 import { getResponseDeclaration } from "./processing-variables.js";
 import { lookupOutcomeValue } from "./processing-mapping.js";
 import { responseProcessingTemplateKind } from "./processing-templates.js";
-import { assertCompatiblePriorState } from "./attempt-state.js";
+import { assertCompatiblePriorState, assertRestoredSelections } from "./attempt-state.js";
 export { assertQtiAttemptStateV1, isQtiAttemptStateV1 } from "./attempt-state.js";
 import {
   COMPLETION_COMPLETED,
@@ -238,6 +238,7 @@ export function createItemSession(
   if (!document.item.templateProcessing?.rules.length) {
     Object.assign(templateValues, cloneValueRecord(priorState?.templateValues ?? {}));
   }
+  if (priorState) assertRestoredSelections(document, priorResponses, templateValues);
   const templateDiagnostics = [...templateEvaluation.diagnostics, ...builtInDiagnostics];
   const evaluation = evaluateWith(
     sessionVariableLookup(builtIns.state, outcomes, document.item.timeDependent, () => {

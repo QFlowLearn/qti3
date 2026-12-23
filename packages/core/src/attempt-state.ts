@@ -16,7 +16,12 @@ import {
   COMPLETION_STATUS,
   COMPLETION_UNKNOWN,
 } from "./attempt-state-constants.js";
-import { isQtiPortableCustomStateValue, isQtiValue, qtiValueToString } from "./value-format.js";
+import {
+  isPlainRecord,
+  isQtiPortableCustomStateValue,
+  isQtiValue,
+  qtiValueToString,
+} from "./value-format.js";
 import { isRecordValue } from "./value-guards.js";
 import { parseQtiSliderDefinition, parseQtiSliderValue } from "./slider-definition.js";
 import { qtiScalarMatchesBaseType } from "./validation-primitives.js";
@@ -35,7 +40,7 @@ export function assertCompatiblePriorState(
   document: QtiDocument,
   priorState: QtiAttemptStateV1 | undefined,
 ): void {
-  if (!priorState) return;
+  if (priorState === undefined) return;
   assertQtiAttemptStateV1(priorState);
   if (document.item.templateProcessing?.rules.length && !priorState.templateProcessing) {
     throw new Error("Cannot restore a generated clone without template generation metadata.");
@@ -77,8 +82,15 @@ export function assertCompatiblePriorState(
     assertRestoredValueMatchesDeclaration("response", declaration, priorState.responses);
   }
   assertRestoredSliderResponses(document, priorState.responses);
-  assertRestoredCollectionResponses(document, priorState);
   for (const declaration of document.item.outcomeDeclarations) {
+    if (
+      priorState.responseProcessingCompleted &&
+      !Object.hasOwn(priorState.outcomes, declaration.identifier)
+    ) {
+      throw new Error(
+        `Cannot restore a scored attempt with missing outcome ${declaration.identifier}.`,
+      );
+    }
     assertRestoredValueMatchesDeclaration("outcome", declaration, priorState.outcomes);
   }
   for (const declaration of document.item.templateDeclarations) {
@@ -98,23 +110,39 @@ export function assertCompatiblePriorState(
   }
 }
 
-function assertRestoredCollectionResponses(document: QtiDocument, state: QtiAttemptStateV1): void {
-  const responseIdentifiers = document.item.interactions.flatMap((interaction) =>
-    (interaction.type === "graphicGapMatch" ||
-      interaction.type === "gapMatch" ||
-      interaction.type === "order" ||
-      interaction.type === "graphicOrder") &&
-    interaction.responseIdentifier
-      ? [interaction.responseIdentifier]
-      : [],
-  );
-  if (responseIdentifiers.length === 0) return;
+// Run after clone generation: cached template values cannot authorize a hidden answer.
+export function assertRestoredSelections(
+  document: QtiDocument,
+  responses: Record<string, QtiValue>,
+  templateValues: Record<string, QtiValue>,
+): void {
+  const responseIdentifiers = new Set<string>();
+  for (const interaction of document.item.interactions) {
+    const id = interaction.responseIdentifier;
+    if (!id || !Object.hasOwn(responses, id)) continue;
+    if (
+      !interaction.choices.length &&
+      interaction.type !== "order" &&
+      interaction.type !== "graphicOrder"
+    )
+      continue;
+    responseIdentifiers.add(id);
+    const value = responses[id];
+    if (
+      interaction.type === "choice" &&
+      Array.isArray(value) &&
+      new Set(value).size !== value.length
+    ) {
+      throw new Error(`Cannot restore response ${id}: repeated choice identifier.`);
+    }
+  }
+  if (!responseIdentifiers.size) return;
   // Restore may resume an incomplete attempt, but cannot invent placements outside
   // the authored domain or silently discard pairs to fit the interaction limits.
   const result = validateQtiResponseVariables({
     item: document.item,
-    responses: state.responses,
-    templateValues: state.templateValues,
+    responses,
+    templateValues,
     responseIdentifiers,
     allowIncompleteResponses: true,
   });
@@ -166,7 +194,7 @@ function assertRestoredValueMatchesDeclaration(
   declaration: QtiVariableDeclaration,
   record: Record<string, QtiValue>,
 ): void {
-  if (!(declaration.identifier in record)) return;
+  if (!Object.hasOwn(record, declaration.identifier)) return;
   const value = record[declaration.identifier] ?? null;
   const error = restoredValueError(declaration, value);
   if (error) throw new Error(`Cannot restore ${kind} ${declaration.identifier}: ${error}.`);
@@ -214,11 +242,13 @@ function isAttemptStatus(value: string): value is QtiAttemptStatus {
 }
 
 function attemptStateErrors(value: unknown): string[] {
-  if (!isRecord(value)) return ["QTI attempt state must be an object."];
+  if (!isPlainRecord(value)) return ["QTI attempt state must be an object."];
 
   const schema = value.schema;
   if (schema !== ATTEMPT_STATE_SCHEMA) {
-    return [`Unsupported QTI attempt state schema ${String(schema)}.`];
+    return [
+      `Unsupported QTI attempt state schema ${typeof schema === "string" ? schema : typeof schema}.`,
+    ];
   }
 
   const errors: string[] = [];
@@ -231,7 +261,7 @@ function attemptStateErrors(value: unknown): string[] {
   if (value.templateProcessing !== undefined) {
     const generation = value.templateProcessing;
     if (
-      !isRecord(generation) ||
+      !isPlainRecord(generation) ||
       generation.schema !== "qti3.template-processing.v1" ||
       !(
         typeof generation.seed === "string" ||
@@ -245,11 +275,13 @@ function attemptStateErrors(value: unknown): string[] {
   if (value.presentation !== undefined && !isQtiPresentationStateV1(value.presentation)) {
     errors.push("Invalid QTI presentation state.");
   }
-  if (typeof value.itemIdentifier !== "string" || value.itemIdentifier.length === 0) {
+  if (typeof value.itemIdentifier !== "string" || value.itemIdentifier.trim().length === 0) {
     errors.push("QTI attempt state itemIdentifier must be a non-empty string.");
   }
   if (typeof value.status !== "string" || !isAttemptStatus(value.status)) {
-    errors.push(`QTI attempt state status ${String(value.status)} is not supported.`);
+    errors.push(
+      `QTI attempt state status ${typeof value.status === "string" ? value.status : typeof value.status} is not supported.`,
+    );
   }
   if (!isQtiValueRecord(value.responses)) {
     errors.push("QTI attempt state responses must be a record of QTI values.");
@@ -260,7 +292,7 @@ function attemptStateErrors(value: unknown): string[] {
   if (value.builtInVariables !== undefined) {
     const builtIns = value.builtInVariables;
     if (
-      !isRecord(builtIns) ||
+      !isPlainRecord(builtIns) ||
       typeof builtIns.numAttempts !== "number" ||
       !Number.isSafeInteger(builtIns.numAttempts) ||
       builtIns.numAttempts < 0 ||
@@ -272,14 +304,16 @@ function attemptStateErrors(value: unknown): string[] {
           Number.isFinite(builtIns.duration) &&
           builtIns.duration >= 0)
       ) ||
-      !isRecord(builtIns.context) ||
+      !isPlainRecord(builtIns.context) ||
       !["candidateIdentifier", "testIdentifier", "environmentIdentifier"].every(
-        (key) => isRecord(builtIns.context) && typeof builtIns.context[key] === "string",
+        (key) => isPlainRecord(builtIns.context) && typeof builtIns.context[key] === "string",
       )
     ) {
       errors.push(
         "QTI attempt state builtInVariables requires a non-negative integer attempt count, attempt flag, finite non-negative duration or null, and three string context fields.",
       );
+    } else if (value.status === "completed" && builtIns.attemptInProgress) {
+      errors.push("A completed QTI attempt cannot still be in progress.");
     }
   }
   if (value.templateValues !== undefined && !isQtiValueRecord(value.templateValues)) {
@@ -298,12 +332,12 @@ function attemptStateErrors(value: unknown): string[] {
 }
 
 function isQtiValueRecord(value: unknown): value is Record<string, QtiValue> {
-  if (!isRecord(value)) return false;
-  return Object.values(value).every(isQtiValue);
+  if (!isPlainRecord(value)) return false;
+  return Object.entries(value).every(([id, entry]) => id.trim().length > 0 && isQtiValue(entry));
 }
 
 function isTemplateGenerationEnvironment(value: unknown): boolean {
-  if (!isRecord(value)) return false;
+  if (!isPlainRecord(value)) return false;
   if (
     typeof value.numAttempts !== "number" ||
     !Number.isSafeInteger(value.numAttempts) ||
@@ -317,7 +351,7 @@ function isTemplateGenerationEnvironment(value: unknown): boolean {
     return false;
   const context = value.context;
   return (
-    isRecord(context) &&
+    isPlainRecord(context) &&
     ["candidateIdentifier", "testIdentifier", "environmentIdentifier"].every(
       (key) => typeof context[key] === "string",
     )
@@ -327,23 +361,32 @@ function isTemplateGenerationEnvironment(value: unknown): boolean {
 function isPortableCustomStateRecord(
   value: unknown,
 ): value is Record<string, QtiPortableCustomStateValue> {
-  if (!isRecord(value)) return false;
-  return Object.values(value).every(isQtiPortableCustomStateValue);
+  if (!isPlainRecord(value)) return false;
+  return Object.entries(value).every(
+    ([id, entry]) => id.trim().length > 0 && isQtiPortableCustomStateValue(entry),
+  );
 }
 
 function isDiagnosticArray(value: unknown): value is QtiDiagnostic[] {
   if (!Array.isArray(value)) return false;
   return value.every((item) => {
-    if (!isRecord(item)) return false;
+    if (!isPlainRecord(item)) return false;
     if (typeof item.code !== "string" || item.code.length === 0) return false;
     if (item.severity !== "info" && item.severity !== "warning" && item.severity !== "error") {
       return false;
     }
     if (typeof item.message !== "string" || item.message.length === 0) return false;
+    if (item.source !== undefined) {
+      const source = item.source;
+      if (
+        !isPlainRecord(source) ||
+        typeof source.path !== "string" ||
+        ![source.line, source.column, source.offset].every(
+          (n) => typeof n === "number" && Number.isSafeInteger(n) && n >= 0,
+        )
+      )
+        return false;
+    }
     return item.path === undefined || typeof item.path === "string";
   });
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

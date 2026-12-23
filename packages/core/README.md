@@ -535,6 +535,14 @@ Numeric references also apply to `qti-round-to` figures and `qti-random-integer`
 `qti-random-float` bounds (and integer step). Use the standard `{identifier}` spelling.
 Invalid values resolved at runtime, such as a zero step or inverted bounds, yield NULL.
 
+Use `assertQtiAttemptStateV1` to check the JSON structure, then restore with
+`createItemSession` against the same authored document. Restore checks saved selections
+against the regenerated choices and interaction limits. Unfinished drafts may still be below
+the submission minimum. A successfully scored snapshot must include all declared outcomes.
+Check `session.presentation()` before rendering a saved shuffle. Trusted turns reject
+incompatible supplied orders before applying any new submission. Validation cannot establish
+who produced the state. Keep authoritative snapshots in trusted storage.
+
 Saved attempts include `responseProcessingCompleted`, which becomes true after successful
 response processing. An absent marker means processing has not been recorded. Hosts can use
 this to restore modal feedback without rescoring or showing it on a fresh attempt.

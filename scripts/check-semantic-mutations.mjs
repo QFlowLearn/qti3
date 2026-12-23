@@ -10,6 +10,38 @@ import { fileURLToPath } from "node:url";
 // drift, timeouts, missing tests and import failures never count as killed mutants.
 const mutants = [
   {
+    id: "restore-cached-choice-domain",
+    file: "packages/core/src/session.ts",
+    before: "assertRestoredSelections(document, priorResponses, templateValues)",
+    after: "assertRestoredSelections(document, priorResponses, priorState.templateValues ?? {})",
+    occurrences: 1,
+    witness: "corrupt choice: hidden choice",
+  },
+  {
+    id: "restore-missing-grade",
+    file: "packages/core/src/attempt-state.ts",
+    before: "priorState.responseProcessingCompleted &&",
+    after: "false &&",
+    occurrences: 1,
+    witness: "rejects a missing scored outcome",
+  },
+  {
+    id: "restore-invalid-permutation",
+    file: "packages/core/src/trusted-item-session.ts",
+    before: "if (priorState?.presentation)",
+    after: "if (false)",
+    occurrences: 1,
+    witness: "rejects a corrupt saved permutation",
+  },
+  {
+    id: "restore-closed-attempt-in-progress",
+    file: "packages/core/src/attempt-state.ts",
+    before: 'value.status === "completed" && builtIns.attemptInProgress',
+    after: "false",
+    occurrences: 1,
+    witness: "corrupt state: completed but still active",
+  },
+  {
     id: "replace-template-seed",
     file: "packages/core/src/session.ts",
     before: "priorState?.templateProcessing?.seed ?? options.randomSeed",
@@ -318,6 +350,7 @@ const files = [
   "packages/core/src/session-sequences.test.ts",
   "packages/core/src/feedback-template.test.ts",
   "packages/core/src/fractional-mapping.test.ts",
+  "packages/core/src/attempt-corruption.test.ts",
   "packages/migrator/src/fractional-roundtrip.test.ts",
   "packages/migrator/src/interaction-grades.test.ts",
   "packages/migrator/src/multiple-response.test.ts",

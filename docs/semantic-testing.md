@@ -23,6 +23,11 @@ They do not establish complete QTI conformance or replace browser, schema, and e
 - Timed attempts compare uninterrupted scoring with saves and JSON restores every 100 ms.
   Duration retains fractional milliseconds in saved state and truncates to whole milliseconds
   when read by scoring rules. Host-supplied durations exercise both sides of that boundary.
+- [Attempt corruption](../packages/core/src/attempt-corruption.test.ts) starts from an actual
+  suspended draft and changes one part at a time. The tests distinguish malformed state from
+  item-specific failures, including unavailable choices, invalid matching pairs, missing grades
+  and incompatible presentation orders. Incomplete drafts can still resume below the submission
+  minimum. Chromium verifies that rejected restores leave the live selection intact.
 - [Generated feedback](../packages/core/src/feedback-template.test.ts) follows two seeded
   variants through fresh, edited, scored, cleared and completed states with and without
   suspension. JSON restores supply the opposite seed. The prompt, key, effective guidance,
@@ -86,6 +91,7 @@ in a temporary source copy to pass. It then makes the following changes one at a
 - add fractional mapping values using intermediate binary rounding
 - replace mapped dropdown scores with zero
 - ignore declared outcomes when choosing test execution
+- trust cached visibility, reset a missing grade, ignore corrupt presentation or reopen a completed attempt
 - replace the generation seed on restore
 - substitute scored feedback for the generated default
 - discard the successful processing marker

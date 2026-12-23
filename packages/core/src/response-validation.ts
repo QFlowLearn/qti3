@@ -331,7 +331,9 @@ function validateResponseDomain(
   const interactionsWithChoices = interactions.filter(
     (interaction) =>
       !orderResponseContract(interaction) &&
-      interaction.choices.some((choice) => choice.identifier.length > 0),
+      // A template can hide every choice. An empty choice domain accepts no selections.
+      (interaction.type === "choice" ||
+        interaction.choices.some((choice) => choice.identifier.length > 0)),
   );
   const baseType = declaration.baseType;
   if (
