@@ -5,17 +5,7 @@ export function isQtiValue(value: unknown): value is QtiValue {
 }
 
 export function readQtiJsonValue(value: unknown): QtiValue | undefined {
-  if (value === null || isQtiScalarValue(value)) return value;
-  if (Array.isArray(value)) return value.every(isQtiScalarValue) ? value : undefined;
-  if (!isPlainRecord(value)) return undefined;
-
-  const record: Record<string, QtiValue> = {};
-  for (const [key, entry] of Object.entries(value)) {
-    const converted = readQtiJsonValue(entry);
-    if (converted === undefined) return undefined;
-    record[key] = converted;
-  }
-  return record;
+  return readJsonTree(value, false, new Set());
 }
 
 export function isQtiPortableCustomStateValue(
@@ -27,27 +17,51 @@ export function isQtiPortableCustomStateValue(
 export function readQtiPortableCustomStateValue(
   value: unknown,
 ): QtiPortableCustomStateValue | undefined {
-  if (value === null) return value;
-  if (typeof value === "string" || typeof value === "boolean") return value;
-  if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
-  if (Array.isArray(value)) {
-    const values: QtiPortableCustomStateValue[] = [];
-    for (const entry of value) {
-      const converted = readQtiPortableCustomStateValue(entry);
-      if (converted === undefined) return undefined;
-      values.push(converted);
-    }
-    return values;
-  }
-  if (!isPlainRecord(value)) return undefined;
+  return readJsonTree(value, true, new Set());
+}
 
-  const record: Record<string, QtiPortableCustomStateValue> = {};
-  for (const [key, entry] of Object.entries(value)) {
-    const converted = readQtiPortableCustomStateValue(entry);
-    if (converted === undefined) return undefined;
-    record[key] = converted;
+// PCI arrays can contain arbitrary JSON, while QTI response arrays contain scalars.
+// Track only ancestors so that shared, acyclic objects still round-trip as JSON.
+function readJsonTree(
+  value: unknown,
+  portable: false,
+  ancestors: Set<object>,
+): QtiValue | undefined;
+function readJsonTree(
+  value: unknown,
+  portable: boolean,
+  ancestors: Set<object>,
+): QtiPortableCustomStateValue | undefined;
+function readJsonTree(
+  value: unknown,
+  portable: boolean,
+  ancestors: Set<object>,
+): QtiPortableCustomStateValue | undefined {
+  if (value === null || isQtiScalarValue(value)) return value;
+  if (!Array.isArray(value) && !isPlainRecord(value)) return undefined;
+  if (ancestors.has(value)) return undefined;
+  ancestors.add(value);
+  try {
+    if (Array.isArray(value)) {
+      const values: QtiPortableCustomStateValue[] = [];
+      for (const entry of value) {
+        if (!portable && !isQtiScalarValue(entry)) return undefined;
+        const converted = readJsonTree(entry, portable, ancestors);
+        if (converted === undefined) return undefined;
+        values.push(converted);
+      }
+      return values;
+    }
+    const entries: [string, QtiPortableCustomStateValue][] = [];
+    for (const [key, entry] of Object.entries(value)) {
+      const converted = readJsonTree(entry, portable, ancestors);
+      if (converted === undefined) return undefined;
+      entries.push([key, converted]);
+    }
+    return Object.fromEntries(entries);
+  } finally {
+    ancestors.delete(value);
   }
-  return record;
 }
 
 export function qtiScalarToString(value: QtiScalarValue): string {

@@ -1,3 +1,4 @@
+import { isQtiPortableCustomStateValue, isQtiValue } from "@longsightgroup/qti3-core";
 import type {
   QtiInteraction,
   QtiPortableCustomDefinition,
@@ -33,63 +34,42 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function isQtiValue(value: unknown): value is QtiValue {
-  if (value === null) return true;
-  if (typeof value === "string" || typeof value === "boolean") return true;
-  if (typeof value === "number") return Number.isFinite(value);
-  if (Array.isArray(value)) return value.every(isQtiValue);
-  if (isRecord(value)) return Object.values(value).every(isQtiValue);
-  return false;
+interface PortableCustomUpdate {
+  value?: QtiValue;
+  state?: QtiPortableCustomStateValue;
+  validity?: { valid: boolean; message?: string | undefined };
 }
 
-function portableCustomEventDetail(event: Event): unknown {
+// Validate the whole update before writing either half. Only explicit null clears a value.
+export function parsePortableCustomEvent(event: Event): PortableCustomUpdate | undefined {
   if (!("detail" in event)) return undefined;
-  return event.detail;
-}
-
-export function portableCustomEventValue(event: Event): QtiValue | undefined {
-  const detail = portableCustomEventDetail(event);
-  if (detail === undefined) return undefined;
-  if (isRecord(detail)) {
-    if ("value" in detail) {
-      const value = detail.value;
-      return isQtiValue(value) ? value : null;
-    }
-    if ("response" in detail) {
-      const response = detail.response;
-      return isQtiValue(response) ? response : null;
-    }
-    if ("state" in detail || "valid" in detail) return undefined;
-  }
-  return isQtiValue(detail) ? detail : undefined;
-}
-
-export function portableCustomEventState(event: Event): QtiPortableCustomStateValue | undefined {
-  const detail = portableCustomEventDetail(event);
-  if (!isRecord(detail) || !("state" in detail)) return undefined;
-  return isPortableCustomStateValue(detail.state) ? detail.state : undefined;
-}
-
-export function portableCustomEventValidity(
-  event: Event,
-): { valid: boolean; message?: string | undefined } | undefined {
-  const detail = portableCustomEventDetail(event);
-  if (!isRecord(detail) || typeof detail.valid !== "boolean") {
+  const detail = event.detail;
+  if (event.type === "qti3-portable-custom-state" && (!isRecord(detail) || !("state" in detail)))
     return undefined;
+  if (event.type === "qti3-portable-custom-validity" && (!isRecord(detail) || !("valid" in detail)))
+    return undefined;
+  if (
+    !isRecord(detail) ||
+    !("value" in detail || "response" in detail || "state" in detail || "valid" in detail)
+  ) {
+    return isQtiValue(detail) ? { value: detail } : undefined;
   }
-  return {
-    valid: detail.valid,
-    message: typeof detail.message === "string" ? detail.message : undefined,
-  };
-}
-
-export function isPortableCustomStateValue(value: unknown): value is QtiPortableCustomStateValue {
-  if (value === null) return true;
-  if (typeof value === "string" || typeof value === "boolean") return true;
-  if (typeof value === "number") return Number.isFinite(value);
-  if (Array.isArray(value)) return value.every(isPortableCustomStateValue);
-  if (isRecord(value)) {
-    return Object.values(value).every(isPortableCustomStateValue);
+  const update: PortableCustomUpdate = {};
+  if ("value" in detail || "response" in detail) {
+    const value = "value" in detail ? detail.value : detail.response;
+    if (!isQtiValue(value)) return undefined;
+    update.value = value;
   }
-  return false;
+  if ("state" in detail) {
+    if (!isQtiPortableCustomStateValue(detail.state)) return undefined;
+    update.state = detail.state;
+  }
+  if ("valid" in detail) {
+    if (typeof detail.valid !== "boolean") return undefined;
+    update.validity = {
+      valid: detail.valid,
+      message: typeof detail.message === "string" ? detail.message : undefined,
+    };
+  }
+  return update;
 }

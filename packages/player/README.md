@@ -319,6 +319,12 @@ For `qti-portable-custom-interaction`, the player renders a
 definition. Host code can attach a PCI runtime and send response/state updates back with
 `qti3-portable-custom-response`.
 
+Send `{ state }` with `qti3-portable-custom-state` to save widget progress alone, or
+`{ value, state }` with `qti3-portable-custom-response` to update both. The next mount
+receives the saved state. Omission keeps the previous state, and explicit `null` replaces
+it. Malformed JSON updates produce `player.portableCustom.invalidUpdate` and preserve
+both fields. Completed review ignores widget edits. Reset starts with no widget state.
+
 The host accepts `single`, `multiple`, `ordered`, and `record` responses for any base type.
 The player selects that host from `qti-portable-custom-interaction`.
 

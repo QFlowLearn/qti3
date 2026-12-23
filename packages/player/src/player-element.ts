@@ -13,7 +13,6 @@ import {
   type QtiInteraction,
   type QtiItemSession,
   type QtiItemSessionOptions,
-  type QtiPortableCustomStateValue,
   type QtiScoreResult,
   type QtiCatalogSupportResolution,
   type QtiCatalogSupportResolutionOptions,
@@ -819,9 +818,20 @@ export class QtiAssessmentItemPlayer extends PlayerElementHost {
       update,
       currentValue,
       currentState: responseIdentifier
-        ? this.currentInteractionState(responseIdentifier)
+        ? this.loadedItem?.session.interactionState(responseIdentifier)
         : undefined,
       renderMarkup: (nodes) => renderContentNodes(nodes, this.contentContext()),
+      isCompleted: () => this.attemptIsCompleted(),
+      onInvalidUpdate: () =>
+        this.emitDiagnostics([
+          {
+            code: "player.portableCustom.invalidUpdate",
+            severity: "error",
+            path: responseIdentifier,
+            message:
+              "Invalid portable custom interaction update. The previous response and state were kept.",
+          },
+        ]),
       setInteractionState: (identifier, state) => {
         const diagnostics = this.loadedItem?.session.setInteractionState(identifier, state);
         if (diagnostics?.length) this.emitDiagnostics(diagnostics);
@@ -859,10 +869,6 @@ export class QtiAssessmentItemPlayer extends PlayerElementHost {
 
   private currentResponseValue(identifier: string): QtiValue {
     return this.loadedItem?.session.presentationResponse(identifier) ?? null;
-  }
-
-  private currentInteractionState(identifier: string): QtiPortableCustomStateValue | undefined {
-    return this.loadedItem?.session.serialize().interactionStates?.[identifier];
   }
 
   private applyInlineValidation(

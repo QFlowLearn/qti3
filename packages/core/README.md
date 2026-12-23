@@ -321,6 +321,18 @@ candidate-safe delivery preparation. Their response and state JSON files are ser
 not raw browser submissions. Secure adaptive turn handling remains a library API for hosts that
 manage the versioned attempt-state contract.
 
+### Portable custom interaction state
+
+Save widget progress with `session.setInteractionState(responseIdentifier, state)`.
+The state is independent of the scored response. An absent entry reads as `undefined`,
+whereas an explicit `null` survives serialization. Use finite JSON values. The session
+copies nested objects on write and read, and rejects invalid updates without replacing
+the saved value.
+
+In `processQtiAdaptiveItemTurn`, sending only `trustedInteractionStates` saves progress
+without invoking response processing. Submit `trustedResponses` or an explicit end-attempt
+trigger to score a turn. Explicit server scoring still runs processing.
+
 ### Secure adaptive turns
 
 Adaptive item delivery should run each submitted turn against authoritative XML on the

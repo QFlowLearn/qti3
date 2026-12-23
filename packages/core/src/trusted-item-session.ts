@@ -348,6 +348,29 @@ function applyTrustedResponseApplication(
   const diagnostics = [...parsed.diagnostics];
   const allowedUndeclared = new Set(allowedUndeclaredResponseIdentifiers ?? []);
   let appliedSubmission = false;
+  const states = Object.entries(submission.trustedInteractionStates ?? {});
+  // Reject malformed widget updates before applying an accompanying response.
+  for (const [identifier, state] of states) {
+    if (!isQtiPortableCustomStateValue(state)) {
+      diagnostics.push({
+        code: `${diagnosticPrefix}.interactionState.value`,
+        severity: "error",
+        message: `Trusted interaction state ${identifier} is not a supported portable custom state value.`,
+      });
+    } else if (
+      !parsed.document.item.interactions.some(
+        (interaction) =>
+          interaction.type === "portableCustom" && interaction.responseIdentifier === identifier,
+      )
+    ) {
+      diagnostics.push({
+        code: `${diagnosticPrefix}.interactionState.identifier`,
+        severity: "error",
+        message: `Cannot set interaction state for non-PCI response ${identifier}.`,
+      });
+    }
+  }
+  if (diagnostics.some((d) => d.severity === "error")) return { diagnostics, appliedSubmission };
 
   for (const response of listNamedResponseInputs(submission.trustedResponses)) {
     const identifier = response.identifier.trim();
@@ -382,26 +405,12 @@ function applyTrustedResponseApplication(
     appliedSubmission = true;
   }
 
-  for (const [identifier, state] of Object.entries(submission.trustedInteractionStates ?? {})) {
-    if (!isQtiPortableCustomStateValue(state)) {
-      diagnostics.push({
-        code: `${diagnosticPrefix}.interactionState.value`,
-        severity: "error",
-        message: `Trusted interaction state ${identifier} is not a supported portable custom state value.`,
-      });
-      continue;
-    }
+  if (diagnostics.some((d) => d.severity === "error")) return { diagnostics, appliedSubmission };
 
-    try {
-      diagnostics.push(...session.setInteractionState(identifier, state));
-      appliedSubmission = true;
-    } catch (error) {
-      diagnostics.push({
-        code: `${diagnosticPrefix}.interactionState.identifier`,
-        severity: "error",
-        message: error instanceof Error ? error.message : String(error),
-      });
-    }
+  // Widget progress is independent of the submitted answer. Only a response
+  // or explicit end-attempt trigger should run adaptive processing.
+  for (const [identifier, state] of states) {
+    diagnostics.push(...session.setInteractionState(identifier, state));
   }
 
   return { diagnostics, appliedSubmission };

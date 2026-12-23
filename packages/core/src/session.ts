@@ -1,3 +1,4 @@
+import { readQtiPortableCustomStateValue } from "./value-format.js";
 import { inferProcessingExpressionType } from "./processing-expression-type.js";
 import { processingValueMatchesType, processingTypesMatch } from "./processing-type-contracts.js";
 import { processingVariableType } from "./processing-variables.js";
@@ -125,15 +126,12 @@ export function createItemSession(
 
   const priorResponses = cloneValueRecord(priorState?.responses ?? {});
   const priorOutcomes = cloneValueRecord(priorState?.outcomes ?? {});
-  const priorInteractionStates = clonePortableCustomStateRecord(
-    priorState?.interactionStates ?? {},
-  );
+  const interactionStates = clonePortableCustomStateRecord(priorState?.interactionStates ?? {});
   let validationMessages = cloneDiagnostics(priorState?.validationMessages ?? []);
   const responses: Record<string, QtiValue> = {};
   const responseDefaults: Record<string, QtiValue> = {};
   const outcomes: Record<string, QtiValue> = {};
   const templateValues: Record<string, QtiValue> = {};
-  const interactionStates: Record<string, QtiPortableCustomStateValue> = {};
   const correctResponses: Record<string, QtiValue> = {};
   let responseProcessingCompleted = priorState?.responseProcessingCompleted ?? false;
   let status: QtiAttemptStatus = priorState?.status ?? "initialized";
@@ -251,7 +249,6 @@ export function createItemSession(
   const defaultOutcomes = cloneValueRecord(outcomes);
   Object.assign(responses, priorResponses);
   Object.assign(outcomes, priorOutcomes);
-  Object.assign(interactionStates, priorInteractionStates);
 
   let closed =
     document.item.adaptive &&
@@ -319,13 +316,30 @@ export function createItemSession(
         if (!portableCustomResponseIdentifiers.has(identifier)) {
           throw new Error(`Cannot set interaction state for non-PCI response ${identifier}.`);
         }
-        interactionStates[identifier] = clonePortableCustomState(state);
+        const savedState = readQtiPortableCustomStateValue(state);
+        if (savedState === undefined) {
+          return [
+            {
+              code: "session.interactionState.value",
+              severity: "error",
+              path: identifier,
+              message: "Portable custom interaction state must be a JSON value.",
+            },
+          ];
+        }
+        Object.defineProperty(interactionStates, identifier, {
+          value: savedState,
+          enumerable: true,
+          configurable: true,
+          writable: true,
+        });
         validationMessages = [];
         startAttempt();
         return [];
       });
     },
     interactionState(identifier: string) {
+      if (!Object.hasOwn(interactionStates, identifier)) return undefined;
       const state = interactionStates[identifier];
       return state === undefined ? undefined : clonePortableCustomState(state);
     },

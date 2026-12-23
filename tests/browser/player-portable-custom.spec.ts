@@ -204,3 +204,106 @@ test.describe("player portable custom", () => {
     expect(state.interactionStates.RESPONSE).toEqual({ selected: ["A"], step: 1 });
   });
 });
+
+test("PCI progress survives suspension, explicit null, completed review and reset", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await loadFixture(page, "portableCustom");
+  const player = page.locator("qti-assessment-item-player");
+  const result = await player.evaluate(async (element) => {
+    const host = () => {
+      const node = element.querySelector<HTMLElement>(".qti3-portable-custom-host");
+      if (!node) throw new Error("Missing PCI host");
+      return node;
+    };
+    host().dispatchEvent(
+      new CustomEvent("qti3-pci-response", { detail: { response: "A", state: { step: 1 } } }),
+    );
+    const point = { x: 4 };
+    host().dispatchEvent(
+      new CustomEvent("qti3-portable-custom-state", {
+        detail: { state: { points: [point], undo: false } },
+      }),
+    );
+    point.x = 9;
+    element.suspend();
+    const saved = element.serialize();
+    if (!saved) throw new Error("Missing attempt");
+    const mount = new Promise<{ value: unknown; state: unknown }>((resolve) => {
+      element.addEventListener(
+        "qti-portable-custom-mount",
+        (event) => {
+          const { value, state } = (event as CustomEvent<QtiPortableCustomMountEventDetail>).detail;
+          resolve({ value, state });
+        },
+        { once: true },
+      );
+    });
+    element.restore(JSON.parse(JSON.stringify(saved)));
+    const restored = await mount;
+    host().dispatchEvent(
+      new CustomEvent("qti3-portable-custom-state", { detail: { state: null } }),
+    );
+    element.endAttempt();
+    const completed = element.serialize();
+    host().dispatchEvent(
+      new CustomEvent("qti3-portable-custom-response", {
+        detail: { state: 42, value: "B", valid: false },
+      }),
+    );
+    const after = element.serialize();
+    const mirror = host().dataset.state;
+    element.reset();
+    return {
+      saved,
+      restored,
+      completed,
+      after,
+      mirror,
+      reset: element.serialize(),
+      resetMirror: host().dataset.state,
+    };
+  });
+  expect(result.saved.status).toBe("suspended");
+  expect(result.restored).toEqual({ value: "A", state: { points: [{ x: 4 }], undo: false } });
+  expect(result.completed).toMatchObject({
+    status: "completed",
+    responses: { RESPONSE: "A" },
+    interactionStates: { RESPONSE: null },
+    outcomes: { SCORE: 1 },
+  });
+  expect(result.after).toEqual(result.completed);
+  expect(result.mirror).toBe("null");
+  expect(result.reset?.interactionStates).toEqual({});
+  expect(result.resetMirror).toBeUndefined();
+});
+
+test("PCI rejects malformed combined events without changing either saved field", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await loadFixture(page, "portableCustom");
+  const result = await page.locator("qti-assessment-item-player").evaluate((element) => {
+    const host = element.querySelector<HTMLElement>(".qti3-portable-custom-host");
+    if (!host) throw new Error("Missing PCI host");
+    const send = (detail: unknown) =>
+      host.dispatchEvent(new CustomEvent("qti3-portable-custom-response", { detail }));
+    send({ value: "A", state: { step: 2 } });
+    const codes: string[] = [];
+    element.addEventListener("qti-diagnostics", (event) => {
+      const { diagnostics } = (event as CustomEvent<{ diagnostics: { code: string }[] }>).detail;
+      codes.push(...diagnostics.map((d) => d.code));
+    });
+    send({ value: "B", state: { step: NaN } });
+    send({ value: Infinity, state: { step: 3 } });
+    send({ value: "C", state: new Date(0) });
+    return { codes, snapshot: element.serialize(), mirror: host.dataset.state };
+  });
+  expect(result.snapshot).toMatchObject({
+    responses: { RESPONSE: "A" },
+    interactionStates: { RESPONSE: { step: 2 } },
+  });
+  expect(result.mirror).toBe('{"step":2}');
+  expect(result.codes).toEqual(Array(3).fill("player.portableCustom.invalidUpdate"));
+});

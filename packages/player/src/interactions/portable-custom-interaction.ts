@@ -10,9 +10,7 @@ import { createQtiInteractionRegionMarkers } from "../player/interaction-regions
 import type { QtiPortableCustomMountEventDetail } from "../player-types.js";
 import {
   portableCustomDefinitionFromAttributes,
-  portableCustomEventState,
-  portableCustomEventValidity,
-  portableCustomEventValue,
+  parsePortableCustomEvent,
   scalarString,
 } from "../portable-custom-support.js";
 
@@ -24,6 +22,8 @@ export interface PortableCustomResponseContext {
   renderMarkup: (nodes: QtiContentNode[]) => Node[];
   setInteractionState: (responseIdentifier: string, state: QtiPortableCustomStateValue) => void;
   setValidity: (responseIdentifier: string, valid: boolean, message?: string) => void;
+  isCompleted: () => boolean;
+  onInvalidUpdate: () => void;
   emitStateChange: () => void;
   onMount: (detail: QtiPortableCustomMountEventDetail) => void;
 }
@@ -72,9 +72,13 @@ export function renderPortableCustomResponse(context: PortableCustomResponseCont
   fallback.value = scalarString(currentValue);
 
   const handlePortableCustomEvent = (event: Event) => {
-    const state = portableCustomEventState(event);
-    const value = portableCustomEventValue(event);
-    const validity = portableCustomEventValidity(event);
+    if (context.isCompleted()) return;
+    const parsed = parsePortableCustomEvent(event);
+    if (!parsed) {
+      context.onInvalidUpdate();
+      return;
+    }
+    const { state, value, validity } = parsed;
     if (state !== undefined && responseIdentifier) {
       context.setInteractionState(responseIdentifier, state);
       host.dataset.state = JSON.stringify(state);

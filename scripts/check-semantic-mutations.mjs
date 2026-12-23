@@ -10,6 +10,31 @@ import { fileURLToPath } from "node:url";
 // drift, timeouts, missing tests and import failures never count as killed mutants.
 const mutants = [
   {
+    id: "score-widget-progress",
+    file: "packages/core/src/trusted-item-session.ts",
+    before: "diagnostics.push(...session.setInteractionState(identifier, state));",
+    after:
+      "diagnostics.push(...session.setInteractionState(identifier, state)); appliedSubmission = true;",
+    occurrences: 1,
+    witness: "PCI adaptive saves",
+  },
+  {
+    id: "discard-restored-widget-state",
+    file: "packages/core/src/session.ts",
+    before: "clonePortableCustomStateRecord(priorState?.interactionStates ?? {})",
+    after: "clonePortableCustomStateRecord({})",
+    occurrences: 1,
+    witness: "PCI replay:",
+  },
+  {
+    id: "expose-widget-state-reference",
+    file: "packages/core/src/session.ts",
+    before: "return state === undefined ? undefined : clonePortableCustomState(state);",
+    after: "return state;",
+    occurrences: 1,
+    witness: "PCI replay: snapshots",
+  },
+  {
     id: "restore-cached-choice-domain",
     file: "packages/core/src/session.ts",
     before: "assertRestoredSelections(document, priorResponses, templateValues)",
@@ -351,6 +376,7 @@ const files = [
   "packages/core/src/feedback-template.test.ts",
   "packages/core/src/fractional-mapping.test.ts",
   "packages/core/src/attempt-corruption.test.ts",
+  "packages/core/src/pci-preservation.test.ts",
   "packages/migrator/src/fractional-roundtrip.test.ts",
   "packages/migrator/src/interaction-grades.test.ts",
   "packages/migrator/src/multiple-response.test.ts",

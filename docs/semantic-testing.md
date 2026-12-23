@@ -23,6 +23,10 @@ They do not establish complete QTI conformance or replace browser, schema, and e
 - Timed attempts compare uninterrupted scoring with saves and JSON restores every 100 ms.
   Duration retains fractional milliseconds in saved state and truncates to whole milliseconds
   when read by scoring rules. Host-supplied durations exercise both sides of that boundary.
+- [PCI preservation](../packages/core/src/pci-preservation.test.ts) checks independent
+  widget state and response values through suspension, JSON restore, scoring and adaptive
+  saves. Coverage includes multiple widgets, explicit null, nested objects, invalid updates
+  and mutation of snapshots. Chromium checks remount, reset and completed review.
 - [Attempt corruption](../packages/core/src/attempt-corruption.test.ts) starts from an actual
   suspended draft and changes one part at a time. The tests distinguish malformed state from
   item-specific failures, including unavailable choices, invalid matching pairs, missing grades
@@ -91,6 +95,7 @@ in a temporary source copy to pass. It then makes the following changes one at a
 - add fractional mapping values using intermediate binary rounding
 - replace mapped dropdown scores with zero
 - ignore declared outcomes when choosing test execution
+- score a state-only PCI save, discard widget progress or expose the live widget state
 - trust cached visibility, reset a missing grade, ignore corrupt presentation or reopen a completed attempt
 - replace the generation seed on restore
 - substitute scored feedback for the generated default
@@ -149,7 +154,7 @@ found, even if generation also detects it.
 ## Next boundaries
 
 The bounded pilots deliberately do not model all session behavior. Extend them with independent
-models for PCI state and compound adaptive feedback triggers. Extend migration coverage to
+models for compound adaptive feedback triggers. Extend migration coverage to
 vendor-specific point scales and composite scoring programs. Register new precise spec claims
 in the existing conformance ledger rather than creating a second support catalog. Review expected behavior
 separately from implementation changes; automated generation cannot establish that its oracle
