@@ -77,3 +77,30 @@ Conversion warnings mark that reconstruction as lossy in each affected item and
 packaged report. Ordinary single-question, one-point standard matching has no extra
 warning; Moodle multiple-answer matching still needs review. A usable export does
 not establish that destination grades preserve an authored partial-credit policy.
+
+### Choice scoring receipts
+
+For a single automatically graded choice interaction exported to Canvas Classic,
+Canvas New Quizzes or Moodle XML, read `result.report.mappings[0].choiceScoring`.
+Package results expose the same field in `result.reports` and in the generated
+`qti3.transcode-report.v1` JSON under `items[].mappings[]`. It is optional.
+Other conversions still have the usual fidelity, scoring disposition and diagnostic
+codes. An absent receipt makes no claim about grade preservation.
+
+- `summary` describes the conversion. Display `review` when present, including
+  when a destination setting can change the way the XML is graded.
+- `status` describes the XML conversion. `preserved` means the exporter recognized
+  and retained the scoring policy. `rebuilt` means the exporter constructed a
+  replacement from the key. Some individual marks may still agree.
+- `source` describes a standard one-point match, a static point mapping with
+  optional bounds, or `custom` when the exporter cannot establish either rule.
+  Signed points are contributions before applying bounds.
+- `exported` records the question maximum and the exact-match rule or the
+  percentages written to Moodle XML. Numbers are sorted independently, with
+  repetitions, so the lists do not associate grades with specific answer IDs.
+
+For example, a 2.5-point question with weights of 70%, 30% and −50% has
+`source.points` of `[-1.25, 0.75, 1.75]`. Moodle XML retains these as
+`exported.percentages` of `[-50, 30, 70]`. Canvas XML replaces them with an
+exact match worth 2.5 points. Review the destination's grading settings before
+delivery. The receipt does not verify a live LMS import.

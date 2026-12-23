@@ -20,6 +20,7 @@ export interface MoodleXmlMappedInteraction {
 /** Serialized Moodle XML item plus mapping evidence. */
 export interface MoodleXmlWriteResult {
   readonly xml: string;
+  readonly answerPercentages?: readonly number[] | undefined;
   readonly mappings: readonly MoodleXmlMappedInteraction[];
   readonly diagnostics: readonly QtiTranscodeDiagnostic[];
 }
@@ -48,6 +49,10 @@ export function writeMoodleXmlItem(
     ${serializeQuestionFields(plan)}
   </question>
 </quiz>`,
+    answerPercentages:
+      plan.question.type === "multichoice"
+        ? plan.question.answers.map((answer) => Number(formatFraction(answer.fraction)))
+        : undefined,
     mappings: plan.mappings,
     diagnostics: plan.diagnostics,
   };

@@ -1,5 +1,6 @@
 import type { QtiInteractionType, QtiValue } from "@longsightgroup/qti3-core";
 
+import { choiceScoringReceipt } from "./choice-scoring-receipt.js";
 import { writeMoodleXmlItem } from "./moodle-xml.js";
 import { writeQti12Item } from "./qti12.js";
 import { writeQti21Item } from "./qti21.js";
@@ -30,6 +31,7 @@ interface TranscodedInteractionMapping {
 
 interface TranscodedItemWriteResult {
   readonly xml: string;
+  readonly answerPercentages?: readonly number[] | undefined;
   readonly diagnostics: readonly QtiTranscodeDiagnostic[];
   readonly mappings: readonly TranscodedInteractionMapping[];
   readonly responseProcessingEmitted?: boolean | undefined;
@@ -65,6 +67,7 @@ export function transcodeQti3Item(
       index,
       profile,
       normalized: normalized.item,
+      answerPercentages: written.answerPercentages,
       responseProcessingEmitted: written.responseProcessingEmitted === true,
     }),
   );
@@ -119,6 +122,7 @@ function buildInteractionReport(input: {
   readonly profile: QtiTranscodeProfile;
   readonly normalized: NormalizedQti3Item;
   readonly responseProcessingEmitted: boolean;
+  readonly answerPercentages: readonly number[] | undefined;
 }): QtiTranscodeInteractionReport {
   const { mapping, index, profile, normalized, responseProcessingEmitted } = input;
   const policy = profile.interactions[mapping.source];
@@ -131,8 +135,21 @@ function buildInteractionReport(input: {
   };
 
   if (profile.target === "qti12" || profile.target === "moodle-xml") {
+    const receipt =
+      mapping.source === "choice" &&
+      mapping.scoring === "automatic" &&
+      normalized.item.interactions.length === 1 &&
+      (profile.kind === "canvas" || profile.kind === "moodle-xml")
+        ? choiceScoringReceipt(
+            normalized.item,
+            profile.id,
+            input.answerPercentages,
+            mapping.diagnostics,
+          )
+        : undefined;
     return {
       ...base,
+      ...(receipt ? { choiceScoring: receipt } : {}),
       fidelity: mapping.fallback
         ? "lossy"
         : aggregateFidelity([policy.fidelity], mapping.diagnostics),

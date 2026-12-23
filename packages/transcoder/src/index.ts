@@ -18,6 +18,7 @@ export type {
 export type {
   Qti3TranscodeItemSource,
   Qti3TranscodePackageSource,
+  QtiTranscodeChoiceScoring,
   QtiTranscodeDiagnostic,
   QtiTranscodeDiagnosticSeverity,
   QtiTranscodeFailureCode,

@@ -69,6 +69,25 @@ exports[`moodle-xml@1 evidence > transcodes choice 1`] = `
     "mappings": [
       {
         "affectedPaths": [],
+        "choiceScoring": {
+          "exported": {
+            "maximumPoints": 1,
+            "percentages": [
+              0,
+              0,
+              0,
+              0,
+              100,
+            ],
+            "rule": "answer-percentages",
+          },
+          "source": {
+            "correctPoints": 1,
+            "rule": "match-correct",
+          },
+          "status": "preserved",
+          "summary": "Moodle keeps the original scoring with a maximum of 1 point.",
+        },
         "diagnosticCodes": [],
         "emittedInteraction": "multichoice",
         "fallback": undefined,

@@ -367,6 +367,11 @@ describe("Moodle XML profile", () => {
     session.respond("RESPONSE", "A");
     expect(session.score().outcomes.SCORE).toBe(1);
     expect(result.xml).toContain("<defaultgrade>7.5</defaultgrade>");
+    expect(result.report.mappings[0]?.choiceScoring).toMatchObject({
+      status: "rebuilt",
+      source: { rule: "match-correct", correctPoints: 1 },
+      exported: { rule: "answer-percentages", maximumPoints: 7.5 },
+    });
     expect(result.report.fidelity).toBe("lossy");
     expect(result.diagnostics).toContainEqual(
       expect.objectContaining({

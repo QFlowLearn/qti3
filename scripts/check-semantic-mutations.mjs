@@ -194,6 +194,22 @@ const mutants = [
     witness: "composite Cloze text and number",
   },
   {
+    id: "receipt-hide-deduction",
+    file: "packages/transcoder/src/choice-scoring-receipt.ts",
+    before: "points: points.toSorted",
+    after: "points: points.map(Math.abs).toSorted",
+    occurrences: 1,
+    witness: "package grades: Moodle via Classic",
+  },
+  {
+    id: "receipt-claim-preserved",
+    file: "packages/transcoder/src/choice-scoring-receipt.ts",
+    before: 'rebuilt ? "rebuilt" : "preserved"',
+    after: '"preserved"',
+    occurrences: 1,
+    witness: "package grades: Classic via Moodle",
+  },
+  {
     id: "canvas-literal-content-as-html",
     file: "packages/transcoder/src/rich-content-html.ts",
     before: "return escapeXmlText(node.text);",

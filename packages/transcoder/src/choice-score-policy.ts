@@ -69,22 +69,25 @@ function reproducesNativeChoiceScore(
   profile: NativeChoiceScoreProfile,
 ): boolean {
   if (profile === "moodle" && interaction.responseCardinality === "multiple") return false;
-  return usesStandardUnitChoiceScore(item);
+  return itemMaximumScore(item) === 1 && usesChoiceTemplate(item, "match_correct");
 }
 
-/** Recognize the standard one-point match policy native choice scoring can reproduce. */
-function usesStandardUnitChoiceScore(item: QtiAssessmentItem): boolean {
+/** Inline rules can override the template and generated keys can vary by attempt. */
+export function usesChoiceTemplate(
+  item: QtiAssessmentItem,
+  name: "match_correct" | "map_response",
+): boolean {
   const processing = item.responseProcessing;
+  const url = `https://purl.imsglobal.org/spec/qti/v3p0/rptemplates/${name}`;
   return (
     item.interactions.length === 1 &&
     item.interactions[0]?.responseIdentifier === "RESPONSE" &&
     item.responseDeclarations.length === 1 &&
     item.responseDeclarations[0]?.identifier === "RESPONSE" &&
-    itemMaximumScore(item) === 1 &&
+    !item.adaptive &&
+    !item.templateProcessing &&
     processing !== undefined &&
-    (processing.template === "https://purl.imsglobal.org/spec/qti/v3p0/rptemplates/match_correct" ||
-      processing.template ===
-        "https://purl.imsglobal.org/spec/qti/v3p0/rptemplates/match_correct.xml") &&
+    (processing.template === url || processing.template === url + ".xml") &&
     processing.rules.length === 0 &&
     processing.conditions.length === 0 &&
     (processing.expressions?.length ?? 0) === 0

@@ -109,12 +109,67 @@ it.each(routes)("package grades: %s", async (_, stages) => {
       { profile },
     );
     if (!out.ok) throw new Error(JSON.stringify(out.diagnostics));
+    const receiptFile = out.files.find(
+      (file) => file.path.startsWith("assets/generated/") && file.path.endsWith(".json"),
+    );
+    if (typeof receiptFile?.data !== "string") throw new Error("Missing conversion receipt");
+    const receipt: unknown = JSON.parse(receiptFile.data);
+    expect(receipt).toMatchObject({
+      schema: "qti3.transcode-report.v1",
+      profile,
+      items: out.reports.map(({ identifier, mappings }) => ({
+        identifier,
+        mappings: mappings.map(({ choiceScoring }) => ({ choiceScoring })),
+      })),
+    });
+    const weightedReport = out.reports.find((r) => r.identifier === "Weighted")?.mappings[0]
+      ?.choiceScoring;
+    const literalReport = out.reports.find((r) => r.identifier === "Literal")?.mappings[0]
+      ?.choiceScoring;
+    expect(weightedReport?.exported).toEqual(
+      profile === moodle
+        ? {
+            rule: "answer-percentages",
+            maximumPoints: 2.5,
+            percentages: grades === weighted ? [-50, 30, 70] : [-100, 50, 50],
+          }
+        : { rule: "exact-match", maximumPoints: 2.5 },
+    );
+    expect(literalReport?.exported.maximumPoints).toBe(0.3);
+    if (previous === original) {
+      expect(weightedReport?.source).toEqual({
+        rule: "point-mapping",
+        points: [-1.25, 0.75, 1.75],
+        lowerBound: 0,
+        upperBound: 2.5,
+      });
+      expect(literalReport?.source).toEqual({
+        rule: "point-mapping",
+        points: [0, 0.12, 0.3],
+        lowerBound: 0,
+        upperBound: 0.3,
+      });
+      if (profile === moodle) {
+        expect(weightedReport?.status).toBe("preserved");
+        expect(literalReport?.status).toBe("preserved");
+      } else {
+        expect(weightedReport?.review).toContain(
+          profile === classic ? "Classic Quizzes" : "New Quizzes",
+        );
+        expect(weightedReport?.summary).toContain("1.25");
+        expect(weightedReport?.summary).toContain("2.5");
+      }
+    }
     const changed = [];
     if (previous[1].some((score, i) => score !== grades[i])) changed.push("Weighted");
     if (previous[2] !== partial) changed.push("Literal");
     for (const identifier of changed) {
       const report = out.reports.find((r) => r.identifier === identifier);
       expect(report?.fidelity).toBe("lossy");
+      expect(report?.mappings[0]?.choiceScoring).toMatchObject({
+        status: "rebuilt",
+        review: expect.stringMatching(/\S/),
+      });
       expect(report?.diagnosticCodes).toContain(
         profile === moodle
           ? "profile.moodle.xml.scoring.choice_rebuilt"

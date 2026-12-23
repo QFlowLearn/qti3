@@ -112,7 +112,9 @@ They do not establish complete QTI conformance or replace browser, schema, and e
   return to the first profile. The tests read Canvas ZIPs and Moodle question-bank
   XML, check literal comparisons and HTML examples, and grade every answer subset
   locally and on the server. Each item whose grade changes must have its own
-  scoring warning. For example, after 70%, 30%, −50% becomes an exact-set rule
+  scoring warning. The generated JSON must carry the same per-item choice
+  receipts as the API, including signed point values, bounds and the exported
+  percentages or exact-match maximum. For example, after 70%, 30%, −50% becomes an exact-set rule
   in Canvas XML, returning to Moodle yields 50%, 50%, −100%. The source weights
   cannot be inferred from the exact set. This matrix checks qti3 conversions only.
 - [Graphical scoring](../packages/core/src/graphic-scoring.test.ts) checks polygon
@@ -200,6 +202,7 @@ in a temporary source copy to pass. It then makes the following changes one at a
 - bypass ZIP checksums, ignore missing media or drop manifest-only attachments
 - sum assessment points in binary, reverse branch priority, branch early or lose the last saved score
 - use a partial answer as a Cloze key, round a blank weight in binary or omit the second blank
+- hide a deduction in a conversion receipt or label rebuilt scoring as preserved
 - interpret literal Canvas content or Moodle choice labels as HTML markup
 - accept a missing Canvas exclusion or sum Canvas item maxima in binary
 - discard an unknown vendor scale, drop a Moodle deduction on import or export,

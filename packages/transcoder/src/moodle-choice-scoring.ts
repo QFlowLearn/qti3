@@ -1,4 +1,5 @@
 import type { QtiAssessmentItem, QtiInteraction } from "@longsightgroup/qti3-core";
+import { usesChoiceTemplate } from "./choice-score-policy.js";
 import { itemMaximumScore } from "./item-score.js";
 
 // The XML writer keeps seven decimal places in percentages. Multiplying
@@ -24,27 +25,14 @@ export function moodleChoiceFractions(
   item: QtiAssessmentItem,
   interaction: QtiInteraction,
 ): number[] | undefined {
-  const processing = item.responseProcessing;
   const declaration = item.responseDeclarations[0];
   const mapping = declaration?.mapping;
   const maximum = itemMaximumScore(item);
   if (
     interaction.type !== "choice" ||
-    interaction.responseIdentifier !== "RESPONSE" ||
-    item.responseDeclarations.length !== 1 ||
-    declaration?.identifier !== "RESPONSE" ||
-    declaration.baseType !== "identifier" ||
-    item.adaptive ||
-    item.templateProcessing ||
+    !usesChoiceTemplate(item, "map_response") ||
+    declaration?.baseType !== "identifier" ||
     !mapping ||
-    !processing ||
-    ![
-      "https://purl.imsglobal.org/spec/qti/v3p0/rptemplates/map_response",
-      "https://purl.imsglobal.org/spec/qti/v3p0/rptemplates/map_response.xml",
-    ].includes(processing.template ?? "") ||
-    processing.rules.length ||
-    processing.conditions.length ||
-    processing.expressions?.length ||
     Number(interaction.attributes["min-choices"] ?? 0) > 0 ||
     maximum <= 0 ||
     Number(mapping.attributes["lower-bound"]) !== 0 ||

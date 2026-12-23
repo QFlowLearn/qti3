@@ -76,6 +76,18 @@ exports[`canvas-classic-quizzes@1 evidence > transcodes choice 1`] = `
     "mappings": [
       {
         "affectedPaths": [],
+        "choiceScoring": {
+          "exported": {
+            "maximumPoints": 1,
+            "rule": "exact-match",
+          },
+          "source": {
+            "correctPoints": 1,
+            "rule": "match-correct",
+          },
+          "status": "preserved",
+          "summary": "The Canvas XML awards 1 point for an exact match and zero otherwise.",
+        },
         "diagnosticCodes": [],
         "emittedInteraction": "response_lid",
         "fallback": undefined,

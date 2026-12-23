@@ -28,10 +28,34 @@ export interface QtiTranscodeDiagnostic {
   readonly path?: string | undefined;
 }
 
+/** Choice scoring in the generated XML. Lists are sorted and omit answer identifiers. */
+export interface QtiTranscodeChoiceScoring {
+  readonly status: "preserved" | "rebuilt";
+  readonly source:
+    | { readonly rule: "match-correct"; readonly correctPoints: 1 }
+    | {
+        readonly rule: "point-mapping";
+        readonly points: readonly number[];
+        readonly lowerBound?: number;
+        readonly upperBound?: number;
+      }
+    | { readonly rule: "custom" };
+  readonly exported:
+    | { readonly rule: "exact-match"; readonly maximumPoints: number }
+    | {
+        readonly rule: "answer-percentages";
+        readonly maximumPoints: number;
+        readonly percentages: readonly number[];
+      };
+  readonly summary: string;
+  readonly review?: string;
+}
+
 /** Per-interaction evidence describing the observable conversion policy that was applied. */
 export interface QtiTranscodeInteractionReport {
   readonly index: number;
   readonly sourceInteraction: QtiInteractionType;
+  readonly choiceScoring?: QtiTranscodeChoiceScoring;
   readonly emittedInteraction: string;
   readonly fidelity: QtiTranscodeFidelity;
   readonly scoring: QtiTranscodeScoringDisposition;

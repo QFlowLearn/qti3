@@ -164,6 +164,10 @@ describe("native choice scoring disclosure", () => {
       expect(session.score().outcomes).toMatchObject({ SCORE: 7, MAXSCORE: 1 });
       const result = transcodeQti3Item({ kind: "xml", xml: changed }, { profile });
       expect(result.ok).toBe(true);
+      if (result.ok && profile !== "qti12-standard@1") {
+        expect(result.report.mappings[0]?.choiceScoring?.source).toEqual({ rule: "custom" });
+        expect(result.report.mappings[0]?.choiceScoring?.status).toBe("rebuilt");
+      }
       expect(result.diagnostics).toContainEqual(
         expect.objectContaining({
           code: expect.stringMatching(/scoring\.choice_rebuilt$/),
