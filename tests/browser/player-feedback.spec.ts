@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { parseQtiXml, validateAssessmentItem } from "../../packages/core/src/index.js";
 import { expectNoAxeViolationsOnPlayer } from "./axe-helpers.js";
 import { expect, test } from "@playwright/test";
@@ -498,10 +499,13 @@ test("endAttempt commits review status before its only feedback render", async (
   expect(observed.state?.status).toBe("completed");
 });
 
-test("failed rescore clears modal feedback and remains hidden after restoration", async ({
+test("failed rescore restores initial body guidance and clears modal feedback through restoration", async ({
   page,
 }) => {
-  const xml = `<qti-assessment-item xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" identifier="failed-feedback" title="Failed feedback" time-dependent="false"><qti-response-declaration identifier="PATTERN" cardinality="single" base-type="string"/><qti-outcome-declaration identifier="FEEDBACK" cardinality="single" base-type="identifier"/><qti-outcome-declaration identifier="MATCH" cardinality="single" base-type="boolean"/><qti-item-body><p>Pattern: <qti-text-entry-interaction response-identifier="PATTERN"/></p></qti-item-body><qti-response-processing><qti-set-outcome-value identifier="FEEDBACK"><qti-base-value base-type="identifier">HELP</qti-base-value></qti-set-outcome-value><qti-set-outcome-value identifier="MATCH"><qti-pattern-match pattern="{PATTERN}"><qti-base-value base-type="string">A</qti-base-value></qti-pattern-match></qti-set-outcome-value></qti-response-processing><qti-modal-feedback outcome-identifier="FEEDBACK" identifier="HELP" show-hide="show"><p>Successful processing feedback.</p></qti-modal-feedback></qti-assessment-item>`;
+  const xml = `<qti-assessment-item xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" identifier="failed-feedback" title="Failed feedback" time-dependent="false"><qti-response-declaration identifier="PATTERN" cardinality="single" base-type="string"/><qti-outcome-declaration identifier="FEEDBACK" cardinality="single" base-type="identifier"/><qti-outcome-declaration identifier="MATCH" cardinality="single" base-type="boolean"/><qti-item-body>
+    <qti-feedback-block outcome-identifier="FEEDBACK" identifier="HELP" show-hide="show"><qti-content-body><p>Processed answer.</p></qti-content-body></qti-feedback-block>
+    <p><qti-feedback-inline outcome-identifier="FEEDBACK" identifier="HELP" show-hide="hide">Enter a pattern.</qti-feedback-inline></p>
+    <p>Pattern: <qti-text-entry-interaction response-identifier="PATTERN"/></p></qti-item-body><qti-response-processing><qti-set-outcome-value identifier="FEEDBACK"><qti-base-value base-type="identifier">HELP</qti-base-value></qti-set-outcome-value><qti-set-outcome-value identifier="MATCH"><qti-pattern-match pattern="{PATTERN}"><qti-base-value base-type="string">A</qti-base-value></qti-pattern-match></qti-set-outcome-value></qti-response-processing><qti-modal-feedback outcome-identifier="FEEDBACK" identifier="HELP" show-hide="show"><qti-content-body><p>Successful processing feedback.</p></qti-content-body></qti-modal-feedback></qti-assessment-item>`;
   const parsed = parseQtiXml(xml);
   expect(parsed.diagnostics).toEqual([]);
   if (!parsed.document) throw new Error("Expected item");
@@ -512,6 +516,7 @@ test("failed rescore clears modal feedback and remains hidden after restoration"
   await player.locator("input").fill("A");
   await player.evaluate((element) => element.scoreAttempt());
   await expect(player.locator(".qti3-feedback")).toBeVisible();
+  await expect(player.getByText("Processed answer.")).toBeVisible();
   await player.locator("input").fill("[");
   const failed = await player.evaluate((element) => element.scoreAttempt());
   expect(failed?.diagnostics).toContainEqual(
@@ -519,8 +524,85 @@ test("failed rescore clears modal feedback and remains hidden after restoration"
   );
   expect(failed?.state.responseProcessingCompleted).toBe(false);
   await expect(player.locator(".qti3-feedback")).toBeHidden();
+  await expect(player.getByText("Processed answer.")).toBeHidden();
+  await expect(player.getByText("Enter a pattern.")).toBeVisible();
   await player.evaluate((element, state) => {
     if (state) element.restore(state);
   }, failed?.state);
   await expect(player.locator(".qti3-feedback")).toBeHidden();
+  await expect(player.getByText("Processed answer.")).toBeHidden();
+  await expect(player.getByText("Enter a pattern.")).toBeVisible();
+  await player.locator("input").fill("A");
+  await player.evaluate((element) => element.scoreAttempt());
+  await expect(player.getByText("Processed answer.")).toBeVisible();
+  await expect(player.locator(".qti3-feedback")).toBeVisible();
 });
+
+const routeXml = readFileSync(
+  new URL("../fixtures/semantic-pilots/feedback-template.xml", import.meta.url),
+  "utf8",
+);
+for (const [seed, replacement, answer, prompt, guidance] of [
+  ["route-1", "route-2", "South", "Take the southern trail.", "Look for the valley."],
+  ["route-2", "route-1", "North", "Take the northern trail.", "Look for the ridge."],
+] as const) {
+  test(`restores generated ${answer} route and feedback across release and review`, async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const player = page.locator("qti-assessment-item-player");
+    await player.evaluate(
+      async (element, input) =>
+        element.loadXml(input.xml, {
+          sessionOptions: { randomSeed: input.seed, presentationSeed: input.seed },
+        }),
+      { xml: routeXml, seed },
+    );
+    await expect(player.getByText(prompt)).toBeVisible();
+    await expect(player.getByText(guidance)).toBeVisible();
+    await player.getByRole("radio", { name: answer }).check();
+    const state = await player.evaluate((element) => {
+      element.endAttempt();
+      return element.serialize();
+    });
+    if (!state) throw new Error("Missing completed attempt");
+    expect(state.status).toBe("completed");
+    expect(state.outcomes.SCORE).toBe(1);
+    for (const [release, showFeedback] of [
+      ["withheld", true],
+      ["released", false],
+      ["released", true],
+    ] as const) {
+      await player.evaluate(
+        async (element, input) => {
+          await element.loadXml(input.xml, {
+            state: input.state,
+            feedbackRelease: input.release,
+            sessionControl: { showFeedback: input.showFeedback },
+            sessionOptions: { randomSeed: input.replacement, presentationSeed: input.replacement },
+          });
+          element.restore(JSON.parse(JSON.stringify(input.state)));
+        },
+        { xml: routeXml, state, release, showFeedback, replacement },
+      );
+      await expect(player.getByText(prompt)).toBeVisible();
+      await expect(player.locator(".qti3-template-block:visible")).toHaveCount(1);
+      await expect(player.getByRole("radio", { name: answer })).toBeChecked();
+      if (release === "withheld") {
+        await expect(player.locator(".qti3-feedback-inline, .qti3-feedback-block")).toHaveCount(0);
+        await expect(player.getByText("You reached the destination.")).toHaveCount(0);
+      } else {
+        await expect(player.getByText(guidance)).toBeVisible({ visible: !showFeedback });
+        await expect(player.getByText("Route confirmed.")).toBeVisible({ visible: showFeedback });
+        await expect(player.getByText("You reached the destination.")).toBeVisible({
+          visible: showFeedback,
+        });
+      }
+      expect(await player.evaluate((element) => element.serialize())).toMatchObject({
+        outcomes: state.outcomes,
+        templateValues: state.templateValues,
+        builtInVariables: { numAttempts: 1 },
+      });
+    }
+  });
+}

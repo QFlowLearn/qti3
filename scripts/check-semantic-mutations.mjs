@@ -10,6 +10,30 @@ import { fileURLToPath } from "node:url";
 // drift, timeouts, missing tests and import failures never count as killed mutants.
 const mutants = [
   {
+    id: "replace-template-seed",
+    file: "packages/core/src/session.ts",
+    before: "priorState?.templateProcessing?.seed ?? options.randomSeed",
+    after: "options.randomSeed",
+    occurrences: 1,
+    witness: "feedback replay:",
+  },
+  {
+    id: "restore-feedback-as-default",
+    file: "packages/core/src/session.ts",
+    before: "return cloneValue(defaultOutcomes[identifier] ?? null);",
+    after: "return cloneValue(outcomes[identifier] ?? null);",
+    occurrences: 1,
+    witness: "feedback replay:",
+  },
+  {
+    id: "forget-feedback-trigger",
+    file: "packages/core/src/session.ts",
+    before: "priorState?.responseProcessingCompleted ?? false",
+    after: "false",
+    occurrences: 1,
+    witness: "feedback replay:",
+  },
+  {
     id: "legacy-subtraction-sign",
     file: "packages/migrator/src/qti12-scoring.ts",
     before: 'operation === "subtract" ? -Number(raw) : Number(raw)',
@@ -292,6 +316,7 @@ const files = [
   "packages/core/src/challenge-items.test.ts",
   "packages/core/src/test-execution-profile.test.ts",
   "packages/core/src/session-sequences.test.ts",
+  "packages/core/src/feedback-template.test.ts",
   "packages/core/src/fractional-mapping.test.ts",
   "packages/migrator/src/fractional-roundtrip.test.ts",
   "packages/migrator/src/interaction-grades.test.ts",

@@ -598,7 +598,10 @@ See [interaction shuffling](../../docs/interaction-shuffling.md) for fixed choic
 restore diagnostics, defaults, accessibility and the versioned state contract.
 
 Feedback restoration uses saved outcomes without rerunning response processing. Fresh attempts
-have no modal feedback, including after restoration. Completed nonadaptive review with
+have no modal feedback, including after restoration. A failed scoring run can leave partial
+outcomes. The player hides modal feedback and uses the effective initial guidance for block and
+inline feedback until processing succeeds again. Editing a response alone preserves feedback
+from the previous successful run. Completed nonadaptive review with
 `sessionControl.showFeedback: false` suppresses modal feedback and restores integrated feedback
 visibility from the effective initial outcome defaults, including template-generated defaults.
 Per QTI 3 §7.19.3, adaptive review retains final feedback even when this flag is false.

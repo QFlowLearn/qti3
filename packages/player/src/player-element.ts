@@ -452,7 +452,10 @@ export class QtiAssessmentItemPlayer extends PlayerElementHost {
       endAttemptResponseIdentifier: options.endAttemptResponseIdentifier,
     });
     if (result.diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
-      if (!result.state.responseProcessingCompleted) this.renderFeedback();
+      if (!result.state.responseProcessingCompleted) {
+        this.updateDynamicBodyState();
+        this.renderFeedback();
+      }
       this.emitDiagnostics(result.diagnostics);
       return result;
     }

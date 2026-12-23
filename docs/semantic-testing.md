@@ -23,6 +23,12 @@ They do not establish complete QTI conformance or replace browser, schema, and e
 - Timed attempts compare uninterrupted scoring with saves and JSON restores every 100 ms.
   Duration retains fractional milliseconds in saved state and truncates to whole milliseconds
   when read by scoring rules. Host-supplied durations exercise both sides of that boundary.
+- [Generated feedback](../packages/core/src/feedback-template.test.ts) follows two seeded
+  variants through fresh, edited, scored, cleared and completed states with and without
+  suspension. JSON restores supply the opposite seed. The prompt, key, effective guidance,
+  shuffle order, score and feedback history must stay consistent. Chromium checks visible
+  feedback under host withholding, suppressed review and release in
+  [player-feedback.spec.ts](../tests/browser/player-feedback.spec.ts).
 - Choice migration covers all combinations of two source response identifiers, two shuffle
   settings, three correct answers, and three pinned positions (36 cases). Each case exercises
   eight presentation seeds and every valid single response, including unanswered. The source
@@ -80,6 +86,9 @@ in a temporary source copy to pass. It then makes the following changes one at a
 - add fractional mapping values using intermediate binary rounding
 - replace mapped dropdown scores with zero
 - ignore declared outcomes when choosing test execution
+- replace the generation seed on restore
+- substitute scored feedback for the generated default
+- discard the successful processing marker
 - reverse legacy subtraction or ignore early exit
 - remove the default choice penalty or clamp negative option points to zero
 - accumulate binary rounding errors on frequent saves
@@ -134,7 +143,7 @@ found, even if generation also detects it.
 ## Next boundaries
 
 The bounded pilots deliberately do not model all session behavior. Extend them with independent
-models for template visibility, feedback triggers, and PCI state. Extend migration coverage to
+models for PCI state and compound adaptive feedback triggers. Extend migration coverage to
 vendor-specific point scales and composite scoring programs. Register new precise spec claims
 in the existing conformance ledger rather than creating a second support catalog. Review expected behavior
 separately from implementation changes; automated generation cannot establish that its oracle

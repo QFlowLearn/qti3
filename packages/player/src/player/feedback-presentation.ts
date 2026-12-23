@@ -11,13 +11,14 @@ export function feedbackPresentation(
   modalOutcomes: Record<string, QtiValue> | undefined;
 } {
   // This player permits review. Adaptive review retains the final feedback (§7.19.3).
-  const suppress = state.status === "completed" && !session.item.adaptive && showFeedback === false;
+  // Failed processing can leave partial outcomes. Until a successful turn,
+  // integrated guidance must use the generated defaults on render and restore.
+  const suppress =
+    !state.responseProcessingCompleted ||
+    (state.status === "completed" && !session.item.adaptive && showFeedback === false);
   return {
     outcomeValue: (identifier) =>
       suppress ? session.initialOutcomeValue(identifier) : (state.outcomes[identifier] ?? null),
-    modalOutcomes:
-      release === "released" && state.responseProcessingCompleted && !suppress
-        ? state.outcomes
-        : undefined,
+    modalOutcomes: release === "released" && !suppress ? state.outcomes : undefined,
   };
 }
