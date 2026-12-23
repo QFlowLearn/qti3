@@ -762,6 +762,16 @@ Test startup, submission, and snapshot restoration return `QtiTestResult`. Check
 using `value`; non-finite test processing returns `test.processing.nonFinite`. A rejected
 submission leaves the input session unchanged, including its outcomes and current item.
 
+Assessment sums use the same decimal arithmetic as item scores. Section branches run in
+document order after the last item in a section. The first true rule wins.
+
+To pause a sequenced test, save `snapshotQtiTestSession(session)` with the pinned test
+revision. Save any unfinished item attempt separately with its item reference. On resume,
+`restoreQtiTestSession` replays committed scores to reconstruct the current item and totals.
+Only submit trusted scores. Replay checks the route and cannot authenticate scores.
+If an older attempt followed a different branch due to binary rounding, replay can change
+the next item or reject an answer on the old branch. Retain the original snapshot for review.
+
 ## Fixed assessment question order
 
 `parseQtiFixedTestOrdering(xml)` reads `qti-ordering` rules for flat, visible sections.

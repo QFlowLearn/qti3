@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic MIT fixture. Only the first matching branch runs, after both entry scores. -->
+<qti-assessment-test xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" identifier="routes" title="Assessment routes">
+  <qti-outcome-declaration identifier="ENTRY" cardinality="single" base-type="float"/>
+  <qti-outcome-declaration identifier="PATH" cardinality="single" base-type="float"/>
+  <qti-outcome-declaration identifier="TOTAL" cardinality="single" base-type="float"/>
+  <qti-outcome-declaration identifier="PASS" cardinality="single" base-type="boolean"/>
+  <qti-test-part identifier="part" navigation-mode="linear" submission-mode="individual">
+    <qti-assessment-section identifier="opening" title="Opening" visible="true">
+      <qti-branch-rule target="advanced">
+        <qti-gte><qti-variable identifier="ENTRY"/><qti-base-value base-type="float">0.8</qti-base-value></qti-gte>
+      </qti-branch-rule>
+      <qti-branch-rule target="standard">
+        <qti-gt><qti-variable identifier="ENTRY"/><qti-base-value base-type="float">0.3</qti-base-value></qti-gt>
+      </qti-branch-rule>
+      <qti-assessment-item-ref identifier="A" href="items/a.xml" category="entry"/>
+      <qti-assessment-item-ref identifier="B" href="items/b.xml" category="entry"/>
+    </qti-assessment-section>
+    <qti-assessment-section identifier="foundation" title="Foundation" visible="true">
+      <qti-branch-rule target="EXIT_TEST">
+        <qti-lte><qti-variable identifier="PATH"/><qti-base-value base-type="float">0</qti-base-value></qti-lte>
+      </qti-branch-rule>
+      <qti-branch-rule target="closing"><qti-base-value base-type="boolean">true</qti-base-value></qti-branch-rule>
+      <qti-assessment-item-ref identifier="LOW" href="items/low.xml" category="path"/>
+    </qti-assessment-section>
+    <qti-assessment-section identifier="standard" title="Standard" visible="true">
+      <qti-branch-rule target="closing"><qti-base-value base-type="boolean">true</qti-base-value></qti-branch-rule>
+      <qti-assessment-item-ref identifier="MID" href="items/mid.xml" category="path"/>
+    </qti-assessment-section>
+    <qti-assessment-section identifier="advanced" title="Advanced" visible="true">
+      <qti-assessment-item-ref identifier="HIGH" href="items/high.xml" category="path"/>
+    </qti-assessment-section>
+    <qti-assessment-section identifier="closing" title="Closing" visible="true">
+      <qti-assessment-item-ref identifier="FINAL" href="items/final.xml"/>
+    </qti-assessment-section>
+  </qti-test-part>
+  <qti-outcome-processing>
+    <qti-set-outcome-value identifier="ENTRY">
+      <qti-sum><qti-test-variables variable-identifier="SCORE" include-category="entry"/></qti-sum>
+    </qti-set-outcome-value>
+    <qti-set-outcome-value identifier="PATH">
+      <qti-sum><qti-test-variables variable-identifier="SCORE" include-category="path"/></qti-sum>
+    </qti-set-outcome-value>
+    <qti-set-outcome-value identifier="TOTAL">
+      <qti-sum><qti-test-variables variable-identifier="SCORE"/></qti-sum>
+    </qti-set-outcome-value>
+    <qti-set-outcome-value identifier="PASS">
+      <qti-gte><qti-variable identifier="TOTAL"/><qti-base-value base-type="float">1</qti-base-value></qti-gte>
+    </qti-set-outcome-value>
+  </qti-outcome-processing>
+</qti-assessment-test>

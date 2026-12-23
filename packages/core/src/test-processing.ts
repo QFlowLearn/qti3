@@ -1,3 +1,4 @@
+import { sumDecimals } from "./processing-decimal.js";
 import { assertNever } from "./assert-never.js";
 import type { QtiTestExpression } from "./test-expression.js";
 import { testFailure, type QtiTestResult, type QtiExecutableTest } from "./test-model.js";
@@ -59,15 +60,15 @@ function evaluateTestNode(
       return scores.length ? scores : null;
     }
     case "sum": {
-      let sum = 0;
+      const terms: number[] = [];
       for (const child of expression.expressions) {
         const value = evaluate(child);
         if (value === null) return null;
-        if (typeof value === "number") sum += value;
-        else if (typeof value === "object") for (const number of value) sum += number;
+        if (typeof value === "number") terms.push(value);
+        else if (typeof value === "object") for (const number of value) terms.push(number);
         else return null;
       }
-      return sum;
+      return sumDecimals(terms);
     }
     case "numericCompare": {
       const left = evaluate(expression.left);

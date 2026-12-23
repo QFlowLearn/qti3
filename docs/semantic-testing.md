@@ -12,6 +12,10 @@ They do not establish complete QTI conformance or replace browser, schema, and e
   outcome, through both public parser entry points. Existing positive cases check fixed delivery
   and default outcome initialization. Diagnostic codes and severity must agree; source offsets
   correctly change when XML changes.
+- [Assessment routes](../packages/core/src/assessment-routes.test.ts) checks each submission
+  against explicit next items, category scores, totals and pass decisions, both live and
+  after JSON replay. Cases cover strict and inclusive cutoffs, penalties, competing branch
+  rules, early exit, invalid navigation and a suspended item with an uncommitted response.
 - Adaptive sessions enumerate every sequence of one to three actions from respond, begin,
   score, finish, suspend, and restore (258 sequences). An independently authored XML fixture
   awards one point per accepted processing turn and completes only on finish. The test model
@@ -108,6 +112,7 @@ It remains part of the full release check; Node sequences make no DOM claim.
 `pnpm check:semantic-mutations /tmp/semantic-mutations.json` first requires every pilot test
 in a temporary source copy to pass. It then makes the following changes one at a time.
 
+- sum assessment points in binary, reverse branch priority, branch early or lose the last saved score
 - use a partial answer as a Cloze key, round a blank weight in binary or omit the second blank
 - discard an unknown vendor scale, drop a Moodle deduction or scale mapped points twice
 - grade an ordered response as an unordered set

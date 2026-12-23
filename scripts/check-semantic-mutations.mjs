@@ -10,6 +10,38 @@ import { fileURLToPath } from "node:url";
 // drift, timeouts, missing tests and import failures never count as killed mutants.
 const mutants = [
   {
+    id: "assessment-binary-sum",
+    file: "packages/core/src/test-processing.ts",
+    before: "return sumDecimals(terms);",
+    after: "return terms.reduce((sum, term) => sum + term, 0);",
+    occurrences: 1,
+    witness: "assessment route: strict cutoff",
+  },
+  {
+    id: "reverse-branch-priority",
+    file: "packages/core/src/test-session.ts",
+    before: "for (const branch of section.branches) {",
+    after: "for (const branch of section.branches.toReversed()) {",
+    occurrences: 1,
+    witness: "assessment route: inclusive cutoff",
+  },
+  {
+    id: "branch-before-section-end",
+    file: "packages/core/src/test-session.ts",
+    before: "if (nextItem) return",
+    after: "if (nextItem && section.branches.length === 0) return",
+    occurrences: 1,
+    witness: "assessment route: penalty reverses",
+  },
+  {
+    id: "omit-last-saved-answer",
+    file: "packages/core/src/test-session.ts",
+    before: "for (const raw of input.submissions) {",
+    after: "for (const raw of input.submissions.slice(0, -1)) {",
+    occurrences: 1,
+    witness: "assessment suspension",
+  },
+  {
     id: "feedback-first-identifier-only",
     file: "packages/core/src/identifier-visibility.ts",
     before: "value.includes(identifier)",
@@ -437,6 +469,7 @@ const files = [
   "packages/core/src/challenge-items.test.ts",
   "packages/core/src/compound-adaptive.test.ts",
   "packages/core/src/test-execution-profile.test.ts",
+  "packages/core/src/assessment-routes.test.ts",
   "packages/core/src/session-sequences.test.ts",
   "packages/core/src/feedback-template.test.ts",
   "packages/core/src/fractional-mapping.test.ts",

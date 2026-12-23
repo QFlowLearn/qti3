@@ -19,9 +19,13 @@ const executableTestSupport: readonly QtiTestElementSupport[] = [
   validate: true,
   render: false,
   process: true,
-  fixtures: ["tests/fixtures/staged-assessment-test.xml"],
+  fixtures: [
+    "tests/fixtures/staged-assessment-test.xml",
+    "tests/fixtures/semantic-pilots/assessment-routes.xml",
+  ],
   tests: [
     "packages/core/src/test-session.test.ts",
+    "packages/core/src/assessment-routes.test.ts",
     "packages/core/src/scoring-boundary-regressions.test.ts",
     "packages/core/src/test-validation.test.ts",
     "packages/core/src/test-language.test.ts",
