@@ -22,6 +22,12 @@ They do not establish complete QTI conformance or replace browser, schema, and e
   against explicit next items, category scores, totals and pass decisions, both live and
   after JSON replay. Cases cover strict and inclusive cutoffs, penalties, competing branch
   rules, early exit, invalid navigation and a suspended item with an uncommitted response.
+- [Full assessment journeys](../tests/browser/player-assessment-journey.spec.ts) run a
+  packaged linear test with individual submission. The browser collects answers and
+  the server scorer supplies each mark. The host saves the test snapshot, completed
+  item states and a half-answered item separately. After reload, only submitted marks
+  count. Four journeys check all three branches, early exit, final totals and pass
+  decisions, then reload again to check the recorded answers in read-only review.
 - Adaptive sessions enumerate every sequence of one to three actions from respond, begin,
   score, finish, suspend, and restore (258 sequences). An independently authored XML fixture
   awards one point per accepted processing turn and completes only on finish. The test model
