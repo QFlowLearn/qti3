@@ -671,3 +671,67 @@ test("compound adaptive feedback follows the restored server turn and release po
   await expect(player.getByRole("radio", { name: "Five" })).toBeChecked();
   await expect(player.getByRole("radio", { name: "Five" })).toBeDisabled();
 });
+
+const generatedAdaptiveXml = readFileSync(
+  new URL("../fixtures/semantic-pilots/generated-adaptive.xml", import.meta.url),
+  "utf8",
+);
+
+for (const [seed, replacement, start, next, answer] of [
+  ["route-1", "route-2", "5", "6", "7"],
+  ["route-2", "route-1", "4", "5", "6"],
+] as const) {
+  test(`generated adaptive item starting at ${start} keeps its hint and grade after reload`, async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const player = page.locator("qti-assessment-item-player");
+    const field = player.getByLabel("Final number");
+    const prompt = player.getByText(`Start at ${start} and count up twice.`);
+    const hint = player.getByText(`The first step reaches ${next}.`);
+    await player.evaluate(
+      async (element, input) => {
+        await element.loadXml(input.xml, { sessionOptions: { randomSeed: input.seed } });
+      },
+      { xml: generatedAdaptiveXml, seed },
+    );
+    await expect(prompt).toBeVisible();
+    await field.fill(next);
+    await player.evaluate((element) => element.endAttempt());
+    await expect(player.getByText("One more step.")).toBeVisible();
+    await player.getByRole("button", { name: "Request hint" }).click();
+    await expect(hint).toBeVisible();
+
+    async function reload(score: number, attempts: number) {
+      const state = await player.evaluate((element) => element.serialize());
+      if (!state) throw new Error("Missing generated attempt");
+      expect(state).toMatchObject({
+        outcomes: { SCORE: score, HELPED: true },
+        builtInVariables: { numAttempts: attempts },
+      });
+      await page.reload();
+      await player.evaluate(
+        async (element, input) => {
+          await element.loadXml(input.xml, {
+            state: input.state,
+            sessionOptions: { randomSeed: input.replacement },
+          });
+        },
+        { xml: generatedAdaptiveXml, state, replacement },
+      );
+      await expect(prompt).toBeVisible();
+    }
+    await reload(1, 2);
+    await expect(field).toHaveValue(next);
+    await expect(hint).toBeVisible();
+    await expect(player.getByText("One more step.")).toHaveCount(0);
+    await expectNoAxeViolationsOnPlayer(page);
+    await field.fill(answer);
+    await player.evaluate((element) => element.endAttempt());
+    await reload(2, 3);
+    await expect(hint).toBeHidden();
+    await expect(player.getByText("Both steps complete.")).toBeVisible();
+    await expect(field).toHaveValue(answer);
+    await expect(field).toBeDisabled();
+  });
+}

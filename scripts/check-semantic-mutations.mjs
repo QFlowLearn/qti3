@@ -235,6 +235,14 @@ const mutants = [
     witness: "corrupt state: completed but still active",
   },
   {
+    id: "drop-adaptive-template-values",
+    file: "packages/core/src/adaptive-turn.ts",
+    before: "templateValues: sessionResult.state.templateValues ?? {}",
+    after: "templateValues: {}",
+    occurrences: 1,
+    witness: "[ASI-GENERATED-ADAPTIVE]",
+  },
+  {
     id: "replace-template-seed",
     file: "packages/core/src/session.ts",
     before: "priorState?.templateProcessing?.seed ?? options.randomSeed",
@@ -540,6 +548,7 @@ const files = [
   "packages/fixtures/src/challenges.test.ts",
   "packages/core/src/challenge-items.test.ts",
   "packages/core/src/compound-adaptive.test.ts",
+  "packages/core/src/generated-adaptive.test.ts",
   "packages/core/src/test-execution-profile.test.ts",
   "packages/core/src/assessment-routes.test.ts",
   "packages/core/src/response-domains.test.ts",

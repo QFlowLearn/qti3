@@ -459,6 +459,23 @@ export const qtiInformationModelRequirements = [
     ],
   },
   {
+    id: "generated-adaptive-restoration",
+    sections: ["2.7.1", "2.7.3", "2.2.1"],
+    elements: ["qti-set-correct-response", "qti-printed-variable", "qti-assessment-item"],
+    boundary: "restore",
+    disposition: "implemented",
+    rule: "A restored adaptive item retains the original template instance for printed variables and grading across successive attempts.",
+    limitation:
+      "Two integer variants with partial credit and a hint penalty. Evidence covers session restoration and materialized candidate XML.",
+    evidence: [
+      {
+        path: "packages/core/src/generated-adaptive.test.ts",
+        marker: "[ASI-GENERATED-ADAPTIVE]",
+        cases: 4,
+      },
+    ],
+  },
+  {
     id: "adaptive-completion",
     sections: ["2.2.1", "2.5"],
     elements: ["qti-assessment-item"],

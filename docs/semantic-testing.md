@@ -48,6 +48,13 @@ They do not establish complete QTI conformance or replace browser, schema, and e
   Each refresh must preserve the attempt count, outcomes and candidate-visible text.
   Chromium loads the server XML and restores its state to check initial guidance,
   simultaneous messages, withheld feedback, release and completed review.
+- [Generated adaptive items](../packages/core/src/generated-adaptive.test.ts) ask candidates
+  to count up twice from four or five. Six earns full credit from four and partial credit
+  from five. The assisted path retains that partial mark through a hint and a wrong answer,
+  then awards two points instead of three. Local sessions resume with the opposite seed.
+  Server turns refresh from JSON and must print the original numbers and only current feedback.
+  [Chromium](../tests/browser/player-feedback.spec.ts) reloads both variants after the hint
+  and after completion, checking the accessible input, visible guidance and saved grade.
 - [Generated feedback](../packages/core/src/feedback-template.test.ts) follows two seeded
   variants through fresh, edited, scored, cleared and completed states with and without
   suspension. JSON restores supply the opposite seed. The prompt, key, effective guidance,
@@ -118,6 +125,7 @@ It remains part of the full release check; Node sequences make no DOM claim.
 `pnpm check:semantic-mutations /tmp/semantic-mutations.json` first requires every pilot test
 in a temporary source copy to pass. It then makes the following changes one at a time.
 
+- omit generated values when materializing adaptive prompts and hints
 - allow unlimited associations in a single response, accept incompatible mapping types,
   ignore pair direction or count duplicate mapped values twice
 - bypass ZIP checksums, ignore missing media or drop manifest-only attachments
@@ -190,8 +198,9 @@ found, even if generation also detects it.
 
 ## Next boundaries
 
-The bounded pilots deliberately do not model all session behavior. Extend adaptive coverage
-to interactions between generated variants and compound feedback. Extend migration coverage to
+The bounded pilots deliberately do not model all session behavior. Further adaptive cases
+could combine generated variants with shuffled choices and multiple simultaneous feedback
+messages. Extend migration coverage to
 mixed interaction types and additional vendor-specific point scales. Register new precise spec claims
 in the existing conformance ledger rather than creating a second support catalog. Review expected behavior
 separately from implementation changes; automated generation cannot establish that its oracle
