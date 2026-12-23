@@ -96,6 +96,7 @@ export function renderInlineTextEntry(
   update: (value: QtiValue) => void,
   currentValue: QtiValue,
   messages: PlayerMessageResolver,
+  label?: string,
 ): HTMLElement {
   const regions = createQtiInteractionRegionMarkers(interaction);
   const group = document.createElement("span");
@@ -106,7 +107,7 @@ export function renderInlineTextEntry(
   regions.control(input);
   input.setAttribute(
     "aria-label",
-    interaction.prompt ?? interaction.contextText ?? messages.message("textResponseLabel"),
+    label ?? interaction.prompt ?? interaction.contextText ?? messages.message("textResponseLabel"),
   );
   const expectedLength = Number(interaction.attributes["expected-length"] ?? 0);
   applyTextEntryWidthWithPrecedence(interaction, input, expectedLength);

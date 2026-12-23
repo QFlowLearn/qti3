@@ -17,6 +17,19 @@ const sharedVocabularyMatrixEntries = sharedVocabularyManifest.filter((entry) =>
 );
 
 test.describe("player axe accessibility", () => {
+  test("checks the expanded inline listbox with a selected option", async ({ page }) => {
+    await page.goto("/");
+    await loadFixture(page, "inlineChoice");
+    const player = page.locator("qti-assessment-item-player");
+    await player.locator(".qti3-inline-choice-trigger").first().focus();
+    for (const key of ["ArrowDown", "ArrowDown", "Enter", "ArrowDown"])
+      await page.keyboard.press(key);
+    await expect(
+      player.getByRole("option", { name: "reduced lunchroom waste", selected: true }),
+    ).toBeFocused();
+    await expectNoAxeViolationsOnPlayer(page);
+  });
+
   test.describe("canonical question item fixtures", () => {
     test.beforeEach(async ({ page }) => {
       await page.goto("/");

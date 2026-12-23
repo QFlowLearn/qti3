@@ -1,4 +1,5 @@
 import type { QtiChoice } from "@longsightgroup/qti3-core";
+import { choiceSelector } from "../interaction-support.js";
 import { matchRemoveButton, removeButton } from "../controls/remove-button.js";
 import type { PlayerMessageResolver } from "../player-message-resolver.js";
 import { choiceVisualNodes, hasRichChoiceContent } from "./shared.js";
@@ -73,4 +74,24 @@ function appendPairChoiceVisual(parent: HTMLElement, endpoint: AssociationPairEn
     return;
   }
   parent.append(document.createTextNode(endpoint.label));
+}
+
+// Removing a pair rebuilds every chip. Keep the same slot, then the previous
+// one, and return to the source when no removal controls remain.
+export function removeFocusedPair(
+  list: HTMLElement,
+  bank: HTMLElement,
+  source: string,
+  remove: () => void,
+) {
+  const buttons = () => Array.from(list.querySelectorAll("button"));
+  const index = buttons().findIndex((button) => button.matches(":focus"));
+  remove();
+  if (index < 0) return;
+  const remaining = buttons();
+  const next =
+    remaining[index] ??
+    remaining.at(-1) ??
+    bank.querySelector<HTMLButtonElement>(`button${choiceSelector(source)}`);
+  next?.focus();
 }

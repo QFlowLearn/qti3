@@ -30,6 +30,7 @@ export const PLAYER_MESSAGE_MANIFEST = [
   { key: "uploadResponse", resolver: "plain" },
   { key: "movableObject", resolver: "plain" },
   { key: "placeObject", resolver: "plain" },
+  { key: "inlineBlankPosition", resolver: "template", params: ["position", "total", "label"] },
   { key: "inlineChoicePrompt", resolver: "plain" },
   { key: "extendedTextCounter", resolver: "template", params: ["count", "expectedLength"] },
   { key: "hotspotSelectionSummary", resolver: "plural", params: ["selection", "count"] },

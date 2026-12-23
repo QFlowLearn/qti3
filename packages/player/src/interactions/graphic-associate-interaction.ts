@@ -13,7 +13,7 @@ import {
   responseGroup,
   valueToStrings,
 } from "../interaction-support.js";
-import { createAssociationPairChip } from "./pair-chip.js";
+import { createAssociationPairChip, removeFocusedPair } from "./pair-chip.js";
 import { reportMaximumResponseExceeded } from "../inline-validation.js";
 import { createQtiInteractionRegionMarkers } from "../player/interaction-regions.js";
 import type { PlayerMessageResolver } from "../player-message-resolver.js";
@@ -244,7 +244,7 @@ export function renderGraphicAssociateResponse(
             label: targetChoice ? hotspotDisplayLabel(targetChoice, choices) : target,
           },
           messages,
-          onRemove: () => removePair(pair),
+          onRemove: () => removeFocusedPair(pairList, surface, source, () => removePair(pair)),
         });
       }),
     );

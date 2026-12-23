@@ -61,6 +61,18 @@ export const accessibilityProofMatrix: AccessibilityProofEntry[] = a11yContracts
   }),
 );
 
+const keyboardChecks = [
+  "In inlineChoice, open the first blank, choose an option, then reopen it. Move to a different option and press Tab without confirming.",
+  "In associate, pair the first source with the second target. Tab to Remove and press Enter.",
+  "In graphicAssociate, connect Plan to Collect and Analyze to Report. Remove the first pair and then the remaining pair.",
+];
+
+const expectedKeyboardResults = [
+  "Each blank has a distinct position. Reopening announces the selected option. Tab leaves the original answer intact and reaches the second blank.",
+  "The source and target are announced when the pair is created and removed. Removing the last pair returns focus to its source.",
+  "The graphic association count changes from two to one to none. Focus moves to the remaining Remove button, then to Analyze results.",
+];
+
 export const manualAssistiveTechnologyScripts: ManualAssistiveTechnologyScript[] = [
   {
     assistiveTechnology: "VoiceOver",
@@ -70,6 +82,7 @@ export const manualAssistiveTechnologyScripts: ManualAssistiveTechnologyScript[]
     setup: [
       "Start the manual harness with pnpm dev.",
       "Open the harness in the browser and enable VoiceOver.",
+      "If Safari skips buttons, use Option+Tab to navigate all controls.",
       "Load each reference fixture from the fixture selector.",
     ],
     procedure: [
@@ -77,8 +90,10 @@ export const manualAssistiveTechnologyScripts: ManualAssistiveTechnologyScript[]
       "Confirm the prompt, role, current value or selection state, and validation message are announced.",
       "Complete the response using keyboard-only commands.",
       "Score the item and navigate to any feedback or updated state.",
+      ...keyboardChecks,
     ],
     expectedResults: [
+      ...expectedKeyboardResults,
       "Every interaction has a meaningful accessible name and role.",
       "Keyboard operation reaches and completes the interaction without pointer input.",
       "Validation messages are announced through the control description when present.",
@@ -100,8 +115,10 @@ export const manualAssistiveTechnologyScripts: ManualAssistiveTechnologyScript[]
       "Confirm NVDA announces the role, name, value, selected state, and invalid state where applicable.",
       "Switch modes only when NVDA or the browser requires it for native controls.",
       "Complete the response, score the item, and verify feedback or validation announcements.",
+      ...keyboardChecks,
     ],
     expectedResults: [
+      ...expectedKeyboardResults,
       "Native controls expose expected roles through the accessibility tree.",
       "Composite interactions expose each operable part in deterministic order.",
       "Selected, pressed, invalid, and described states are announced when applicable.",
@@ -123,8 +140,10 @@ export const manualAssistiveTechnologyScripts: ManualAssistiveTechnologyScript[]
       "Read the prompt, control role, current value, validation message, and feedback region.",
       "Complete the response with keyboard-only commands.",
       "Score the item and verify the attempt state can be reviewed without losing focus context.",
+      ...keyboardChecks,
     ],
     expectedResults: [
+      ...expectedKeyboardResults,
       "JAWS announces a stable role and name for every operable control.",
       "Validation and feedback are reachable after scoring.",
       "Graphic, point, and drawing fixtures expose keyboard-operable controls; PCI fixtures expose a focusable host for a keyboard-operable runtime.",
@@ -232,13 +251,26 @@ function contractForInteraction(interactionType: QtiInteractionType): Interactio
     return {
       ...base,
       primaryRole: "group",
-      keyboardModel: [
-        "Tab moves through source tokens, target tokens, selected pair chips, and remove controls.",
-        "Enter or Space selects one source token and one target token to create a pair.",
-        "Remove buttons delete selected pairs.",
-        "Pointer drag from a source token to a target token is a progressive enhancement.",
+      focusStrategy:
+        "Removing a pair focuses the next Remove button, the previous one if last, or the removed pair’s source when the list is empty.",
+      keyboardModel:
+        interactionType === "graphicAssociate"
+          ? [
+              "Arrow keys move between hotspots. Enter or Space selects each endpoint.",
+              "Delete or Backspace clears pairs for the focused hotspot. Tab reaches the Remove buttons.",
+            ]
+          : [
+              "Tab moves through source tokens, target tokens and Remove buttons.",
+              "Remove buttons delete selected pairs.",
+              "Enter or Space selects a source and target to create a pair or toggles an existing pair.",
+            ],
+      requiredStates: [
+        "aria-pressed",
+        "selected pair text",
+        interactionType === "graphicAssociate" ? "live association count" : "pair change status",
+        "aria-invalid",
+        "aria-describedby",
       ],
-      requiredStates: ["aria-pressed", "selected pair text", "aria-invalid", "aria-describedby"],
     };
   }
 
@@ -268,10 +300,21 @@ function contractForInteraction(interactionType: QtiInteractionType): Interactio
   if (interactionType === "inlineChoice") {
     return {
       ...base,
-      primaryRole: "combobox",
-      focusStrategy: "Focus lands directly on the inline choice control.",
-      keyboardModel: ["Native select commands choose an inline option."],
-      requiredStates: ["value", "aria-invalid", "aria-describedby"],
+      primaryRole: "button",
+      focusStrategy:
+        "Opening the listbox focuses an option. Selection and Escape return focus to the button.",
+      keyboardModel: [
+        "Enter, Space, Up or Down opens the listbox. Up, Down, Home and End move between options.",
+        "Enter or Space chooses an option. Escape cancels. Tab leaves without committing the highlighted option.",
+      ],
+      requiredStates: [
+        "aria-haspopup",
+        "aria-expanded",
+        "aria-controls",
+        "aria-selected",
+        "aria-invalid",
+        "aria-describedby",
+      ],
     };
   }
 
@@ -473,6 +516,15 @@ function automatedProofFor(contract: InteractionA11yContract): string[] {
   }
   if (contract.requiresValidationMessageAssociation) {
     proof.push("validation message association contract");
+  }
+  if (
+    ["associate", "graphicAssociate", "inlineChoice", "textEntry"].includes(
+      contract.interactionType,
+    )
+  ) {
+    proof.push(
+      "tests/browser/player-keyboard-a11y.spec.ts keyboard journeys in Chromium, Firefox and WebKit",
+    );
   }
   if (contract.interactionType === "graphicGapMatch") {
     proof.push(

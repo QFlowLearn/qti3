@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { expectNoAxeViolationsOnPlayer } from "./axe-helpers.js";
 import { expect, test } from "@playwright/test";
 import { interactionFixtures } from "../../packages/fixtures/src/index.js";
 import {
@@ -8,6 +10,7 @@ import {
   loadFixture,
   operableControlSelector,
   pasteXml,
+  setPlayerMessageCatalog,
 } from "./player-helpers.js";
 import { loadSvMatrixItem } from "./shared-vocabulary-matrix/load.js";
 import { sharedVocabularyManifest } from "./shared-vocabulary-matrix/manifest.js";
@@ -177,6 +180,150 @@ test.describe("player keyboard and accessibility", () => {
       .evaluate((element) => element.serialize());
     expect(inlineChoiceState.responses.RESPONSE_DECLARATION).toBe("A");
   });
+
+  // macOS WebKit uses Option+Tab to include buttons in sequential navigation.
+  const tabKey = (browserName: string) =>
+    browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+
+  test(
+    "localizes repeated text blanks and preserves the authored label",
+    { tag: "@keyboard-journey" },
+    async ({ page, browserName }) => {
+      await page.goto("/");
+      await setPlayerMessageCatalog(page, {
+        locale: "sv",
+        strings: { inlineBlankPosition: "Fält {position} av {total}. {label}" },
+      });
+      await pasteXml(
+        page,
+        readFileSync("tests/fixtures/semantic-pilots/inline-blanks.xml", "utf8"),
+      );
+      const player = page.locator("qti-assessment-item-player");
+      const first = player.getByRole("textbox", { name: /^Fält 1 av 2\. Complete the sequence/ });
+      const second = player.getByRole("textbox", { name: /^Fält 2 av 2\. Complete the sequence/ });
+      await first.focus();
+      await page.keyboard.press("4");
+      await page.keyboard.press(tabKey(browserName));
+      await expect(second).toBeFocused();
+      await page.keyboard.press("8");
+      await page.keyboard.press(tabKey(browserName));
+      await expect(player.getByRole("textbox", { name: "Sequence rule" })).toBeFocused();
+      expect(await currentResponse(page, "FIRST")).toBe("4");
+      expect(await currentResponse(page, "SECOND")).toBe("8");
+      await expectNoAxeViolationsOnPlayer(page);
+    },
+  );
+
+  test(
+    "distinguishes inline blanks as the selection changes and Tab leaves the list",
+    { tag: "@keyboard-journey" },
+    async ({ page, browserName }) => {
+      const tab = tabKey(browserName);
+      await page.goto("/");
+      await loadFixture(page, "inlineChoice");
+      const player = page.locator("qti-assessment-item-player");
+      const triggers = player.locator(".qti3-inline-choice-trigger");
+      const first = triggers.first();
+      const second = triggers.nth(1);
+      await expect(first).toHaveAccessibleName(/^Blank 1 of 2\. .*Choose\.\.\.$/);
+      await expect(second).toHaveAccessibleName(/^Blank 2 of 2\. .*Choose\.\.\.$/);
+      await first.focus();
+      await page.keyboard.press("ArrowDown");
+      const list = player.getByRole("listbox");
+      await expect(list).toHaveAccessibleName(/^Blank 1 of 2\./);
+      await page.keyboard.press("ArrowDown");
+      await expect(list.getByRole("option", { name: "reduced lunchroom waste" })).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(first).toBeFocused();
+      await expect(first).toHaveAccessibleName(/^Blank 1 of 2\. .*reduced lunchroom waste$/);
+      await page.keyboard.press("ArrowDown");
+      await expect(list.getByRole("option", { selected: true })).toBeFocused();
+      await page.keyboard.press("End");
+      await page.keyboard.press(tab);
+      await expect(list).toHaveCount(0);
+      await expect(second).toBeFocused();
+      expect(await currentResponse(page, "RESPONSE_DECLARATION")).toBe("A");
+      await page.keyboard.press(`Shift+${tab}`);
+      await expect(first).toBeFocused();
+      await expectNoAxeViolationsOnPlayer(page);
+    },
+  );
+
+  test(
+    "announces an association and returns keyboard focus to its source after removal",
+    { tag: "@keyboard-journey" },
+    async ({ page, browserName }) => {
+      const tab = tabKey(browserName);
+      await page.goto("/");
+      await loadFixture(page, "associate");
+      const player = page.locator("qti-assessment-item-player");
+      const source = player
+        .getByRole("group", { name: "Associate sources" })
+        .getByRole("button", { name: /Interview with/ });
+      const target = player
+        .getByRole("group", { name: "Associate targets" })
+        .getByRole("button", { name: /Firsthand source/ });
+      const status = player.getByRole("status");
+      await source.focus();
+      await page.keyboard.press("Enter");
+      await expect(source).toHaveAttribute("aria-pressed", "true");
+      for (let step = 0; step < 6; step++) await page.keyboard.press(tab);
+      await expect(target).toBeFocused();
+      await page.keyboard.press("Space");
+      await expectResponse(page, ["A B"]);
+      await expect(source).toHaveAttribute("aria-pressed", "false");
+      await expect(target).toBeFocused();
+      await expectNoAxeViolationsOnPlayer(page);
+      await expect(status).toHaveText(/New pair 1\. Interview with .*Firsthand source/);
+      for (let step = 0; step < 4; step++) await page.keyboard.press(tab);
+      await expect(
+        player.getByRole("button", { name: /Remove Interview with .*Firsthand source/ }),
+      ).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expectResponse(page, []);
+      await expect(source).toBeFocused();
+      await expect(status).toHaveText(/1 match removed.*Interview with .*Firsthand source/);
+    },
+  );
+
+  test(
+    "keeps graphic pair removal focus in the list until the last pair is gone",
+    { tag: "@keyboard-journey" },
+    async ({ page, browserName }) => {
+      const tab = tabKey(browserName);
+      await page.goto("/");
+      await loadFixture(page, "graphicAssociate");
+      const player = page.locator("qti-assessment-item-player");
+      const button = (name: string) => player.getByRole("button", { name, exact: true });
+      await button("Plan sampling route").focus();
+      for (const key of [
+        "Enter",
+        "ArrowRight",
+        "Enter",
+        "ArrowRight",
+        "Space",
+        "ArrowRight",
+        "Space",
+      ])
+        await page.keyboard.press(key);
+      await expectResponse(page, ["A B", "C D"]);
+      const summary = player.locator(".qti3-selection-summary");
+      await expect(summary).toHaveAttribute("aria-live", "polite");
+      await expect(summary).toHaveText("2 associations made.");
+      await page.keyboard.press(tab);
+      await page.keyboard.press(tab);
+      await expect(button("Remove Plan sampling route to Collect water data")).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expectResponse(page, ["C D"]);
+      await expect(button("Remove Analyze results to Report recommendations")).toBeFocused();
+      await expect(summary).toHaveText("1 association made.");
+      await expectNoAxeViolationsOnPlayer(page);
+      await page.keyboard.press("Space");
+      await expectResponse(page, []);
+      await expect(button("Analyze results")).toBeFocused();
+      await expect(summary).toHaveText("No associations made");
+    },
+  );
 
   test("supports inline choice listbox keyboard dismissal and navigation", async ({ page }) => {
     await page.goto("/");

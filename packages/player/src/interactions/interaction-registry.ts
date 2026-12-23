@@ -42,6 +42,7 @@ export interface InteractionResponseContext {
 }
 
 export interface EmbeddedInteractionResponseContext {
+  label?: string | undefined;
   interaction: QtiInteraction;
   update: (value: QtiValue) => void;
   currentValue: QtiValue;
@@ -75,10 +76,10 @@ type InteractionRenderer = (context: InteractionResponseContext) => HTMLElement;
 type EmbeddedInteractionRenderer = (context: EmbeddedInteractionResponseContext) => HTMLElement;
 
 const embeddedRenderers: Record<InlineEmbedRendererId, EmbeddedInteractionRenderer> = {
-  inlineChoice: ({ interaction, update, currentValue, messages }) =>
-    renderInlineChoice(interaction, update, currentValue, messages),
-  textEntry: ({ interaction, update, currentValue, messages }) =>
-    renderInlineTextEntry(interaction, update, currentValue, messages),
+  inlineChoice: ({ interaction, update, currentValue, messages, label }) =>
+    renderInlineChoice(interaction, update, currentValue, messages, label),
+  textEntry: ({ interaction, update, currentValue, messages, label }) =>
+    renderInlineTextEntry(interaction, update, currentValue, messages, label),
   endAttempt: ({ interaction, update, endAttempt, messages }) =>
     renderEndAttemptResponse(interaction, update, endAttempt, messages),
 };

@@ -40,6 +40,12 @@ export default defineConfig({
     },
   ],
   projects: [
+    ...(["firefox", "webkit"] as const).map((browserName) => ({
+      name: `${browserName}-keyboard`,
+      testMatch: "**/player-keyboard-a11y.spec.ts",
+      grep: /@keyboard-journey/,
+      use: { browserName },
+    })),
     {
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },

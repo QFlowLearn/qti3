@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic MIT fixture. Two blanks share a sentence and a third has an explicit label. -->
+<qti-assessment-item xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" identifier="inline-blanks" title="Complete the sequence" time-dependent="false" xml:lang="en">
+  <qti-response-declaration identifier="FIRST" cardinality="single" base-type="string"/>
+  <qti-response-declaration identifier="SECOND" cardinality="single" base-type="string"/>
+  <qti-response-declaration identifier="REASON" cardinality="single" base-type="string"/>
+  <qti-item-body>
+    <p>Complete the sequence: 2, <qti-text-entry-interaction response-identifier="FIRST"/>, 6, <qti-text-entry-interaction response-identifier="SECOND"/>.</p>
+    <p>Explain your answer: <qti-text-entry-interaction response-identifier="REASON" aria-label="Sequence rule"/>.</p>
+  </qti-item-body>
+</qti-assessment-item>

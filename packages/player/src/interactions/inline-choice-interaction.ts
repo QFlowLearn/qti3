@@ -48,12 +48,6 @@ function renderSelectedContent(
   container.textContent = option?.text ?? prompt;
 }
 
-function selectedTriggerLabel(interaction: QtiInteraction, option: InlineChoiceOption | undefined) {
-  if (option?.choice) return `${interactionLabel(interaction)}: ${option.choice.text}`;
-  if (option) return `${interactionLabel(interaction)}: ${option.text}`;
-  return interactionLabel(interaction);
-}
-
 function focusOption(options: HTMLElement[], index: number): void {
   options[Math.max(0, Math.min(index, options.length - 1))]?.focus();
 }
@@ -63,13 +57,13 @@ export function renderInlineChoice(
   update: (value: QtiValue) => void,
   currentValue: QtiValue,
   messages: PlayerMessageResolver,
+  label = interactionLabel(interaction),
 ): HTMLElement {
   const choices = interactionChoices(interaction);
   if (choices.length === 0) return missingChoicesMessage(interaction);
 
   const controlId = `qti3-inline-choice-${inlineChoiceId++}`;
   const prompt = messages.message("inlineChoicePrompt");
-  const label = interactionLabel(interaction);
   const regions = createQtiInteractionRegionMarkers(interaction);
   const options: InlineChoiceOption[] = [
     { identifier: "", text: prompt },
@@ -132,7 +126,7 @@ export function renderInlineChoice(
     selectedContent.replaceChildren();
     renderSelectedContent(selectedContent, selectedOption, prompt);
     trigger.dataset.value = selected ?? "";
-    trigger.setAttribute("aria-label", selectedTriggerLabel(interaction, selectedOption));
+    trigger.setAttribute("aria-label", selectedOption ? `${label}: ${selectedOption.text}` : label);
     for (const optionElement of optionElements) {
       const isSelected = optionElement.dataset.choiceIdentifier === (selected ?? "");
       optionElement.dataset.selected = String(isSelected);

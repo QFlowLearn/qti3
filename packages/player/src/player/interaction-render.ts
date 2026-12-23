@@ -27,6 +27,7 @@ export interface BlockInteractionRenderOptions {
 }
 
 export interface EmbeddedInteractionRenderOptions {
+  label?: string | undefined;
   interaction: QtiInteraction;
   messages: PlayerMessageResolver;
   update: (value: QtiValue) => void;
@@ -107,6 +108,7 @@ export function renderEmbeddedInteractionSection(
   }
   wrapper.append(
     route.render({
+      label: options.label,
       interaction,
       update,
       currentValue,

@@ -50,6 +50,7 @@ import {
 } from "./player/content-state.js";
 import { syncDynamicBodyState } from "./player/dynamic-body.js";
 import { defaultFetchXml } from "./player/fetch-xml.js";
+import { inlineBlankLabels } from "./interactions/interaction-label.js";
 import { syncFeedbackPanel } from "./player/feedback-panel.js";
 import {
   renderBlockInteractionSection,
@@ -670,7 +671,9 @@ export class QtiAssessmentItemPlayer extends PlayerElementHost {
     const root = renderPlayerShell({
       documentModel: loadedItem.document,
       interactions: loadedItem.presentationInteractions,
-      contentContext: this.contentContext(),
+      contentContext: this.contentContext(
+        inlineBlankLabels(loadedItem.presentationInteractions, this.playerMessages()),
+      ),
       renderStandaloneInteraction: (interaction) => this.renderInteraction(interaction),
       keywordEmphasisEnabled: this.keywordEmphasisEnabled,
       stylesheets: loadedItem.stylesheets,
@@ -758,7 +761,7 @@ export class QtiAssessmentItemPlayer extends PlayerElementHost {
     };
   }
 
-  private contentContext(): PlayerContentContext {
+  private contentContext(labels?: ReadonlyMap<QtiInteraction, string>): PlayerContentContext {
     const sessionState = () => this.loadedItem?.session.serialize();
     const feedback = this.feedbackState();
     return {
@@ -768,6 +771,7 @@ export class QtiAssessmentItemPlayer extends PlayerElementHost {
         const responseIdentifier = embeddedInteraction.responseIdentifier;
         return renderEmbeddedInteractionSection({
           interaction: embeddedInteraction,
+          label: labels?.get(embeddedInteraction),
           update: this.bindResponseUpdate(responseIdentifier, embeddedInteraction),
           currentValue: responseIdentifier
             ? this.currentResponseValue(

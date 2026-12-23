@@ -2,7 +2,7 @@ import type { QtiChoice, QtiInteraction, QtiValue } from "@longsightgroup/qti3-c
 import { missingChoicesMessage, responseGroup, valueToStrings } from "../interaction-support.js";
 import { createQtiInteractionRegionMarkers } from "../player/interaction-regions.js";
 import type { PlayerMessageResolver } from "../player-message-resolver.js";
-import { createAssociationPairChip } from "./pair-chip.js";
+import { createAssociationPairChip, removeFocusedPair } from "./pair-chip.js";
 import { createMatchDirectedPairState } from "./match-directed-pair-state.js";
 import {
   pairRegionLabels,
@@ -48,6 +48,14 @@ export function renderPairResponse(
     "aria-label",
     messages.message("interactionSelectedPairsList", { type: interaction.type }),
   );
+  const status = document.createElement("span");
+  status.className = "qti-visually-hidden";
+  status.setAttribute("role", "status");
+  status.setAttribute("aria-atomic", "true");
+  const announceRemoval = (source: string, target: string) => {
+    const label = messages.message("associationPairLabel", { source, target });
+    status.textContent = `${messages.message("matchRemoved", { count: 1 })}. ${label}`;
+  };
   let draggedSource: string | undefined;
 
   const syncPressed = () => {
@@ -66,7 +74,20 @@ export function renderPairResponse(
   };
   const addSelectedPair = () => {
     if (!selectedSource || !selectedTarget) return;
-    pairs.togglePair(selectedSource, selectedTarget);
+    const source = selectedSource.text || selectedSource.identifier;
+    const target = selectedTarget.text || selectedTarget.identifier;
+    const pair = pairs.pairFor(selectedSource, selectedTarget);
+    const result = pairs.togglePair(selectedSource, selectedTarget);
+    if (result.accepted) {
+      const index = selectedPairs.indexOf(pair);
+      if (index < 0) announceRemoval(source, target);
+      else {
+        const added = messages.message("matchNewPair", { index: index + 1, source, target });
+        status.textContent = result.displaced.length
+          ? `${messages.message("matchReplaced", { count: result.displaced.length })}. ${added}`
+          : added;
+      }
+    }
     selectedSource = undefined;
     selectedTarget = undefined;
     syncPressed();
@@ -96,7 +117,10 @@ export function renderPairResponse(
           },
           messages,
           onRemove: () => {
-            pairs.removePair(pair);
+            removeFocusedPair(pairList, sourceRegion, source, () => {
+              pairs.removePair(pair);
+            });
+            announceRemoval(sourceChoice?.text || source, targetChoice?.text || target);
           },
         });
       }),
@@ -158,6 +182,6 @@ export function renderPairResponse(
 
   selector.append(sourceRegion, targetRegion);
   renderPairs();
-  group.append(selector, pairList);
+  group.append(selector, pairList, status);
   return group;
 }

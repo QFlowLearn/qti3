@@ -47,6 +47,7 @@ export const defaultPlayerMessageCatalog: PlayerMessageCatalog = {
     uploadResponse: "Upload response",
     movableObject: "Movable object",
     placeObject: "Place",
+    inlineBlankPosition: "Blank {position} of {total}. {label}",
     inlineChoicePrompt: "Choose...",
     extendedTextCounter: "{count} / {expectedLength}",
     hotspotSelectionSummary: "Selected {selection}",
