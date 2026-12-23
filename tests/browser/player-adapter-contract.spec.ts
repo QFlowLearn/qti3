@@ -10,10 +10,8 @@ test("adapter clears a real mounted player when XML is absent", async ({ page })
     async ({ xml, entry }) => {
       await customElements.whenDefined("qti-assessment-item-player");
 
-      const adapter: typeof import("../../packages/player/src/player-adapter.js") = await import(
-        entry
-      );
-      const element = document.createElement("qti-assessment-item-player");
+      const adapter: typeof import("../../packages/player/src/index.js") = await import(entry);
+      const element = new adapter.QtiAssessmentItemPlayer();
       document.body.append(element);
       await element.loadXml(xml);
       const before = element.serialize()?.itemIdentifier;
@@ -24,8 +22,7 @@ test("adapter clears a real mounted player when XML is absent", async ({ page })
     },
     {
       xml: choice.xml,
-      entry:
-        "/@fs" + new URL("../../packages/player/src/player-adapter.ts", import.meta.url).pathname,
+      entry: "/@fs" + new URL("../../packages/player/src/index.ts", import.meta.url).pathname,
     },
   );
   expect(result.before).toBe(choice.id);
@@ -38,10 +35,8 @@ test("adapter ignores an obsolete load failure after a newer real load", async (
     async ({ xml, entry }) => {
       await customElements.whenDefined("qti-assessment-item-player");
 
-      const adapter: typeof import("../../packages/player/src/player-adapter.js") = await import(
-        entry
-      );
-      const element = document.createElement("qti-assessment-item-player");
+      const adapter: typeof import("../../packages/player/src/index.js") = await import(entry);
+      const element = new adapter.QtiAssessmentItemPlayer();
       document.body.append(element);
       const errors: string[] = [];
       const sync = adapter.createQtiAssessmentItemPlayerAdapterLoadSync();
@@ -79,8 +74,7 @@ test("adapter ignores an obsolete load failure after a newer real load", async (
     },
     {
       xml: choice.xml,
-      entry:
-        "/@fs" + new URL("../../packages/player/src/player-adapter.ts", import.meta.url).pathname,
+      entry: "/@fs" + new URL("../../packages/player/src/index.ts", import.meta.url).pathname,
     },
   );
   expect(result.activeErrors).toEqual(["TypeError"]);
@@ -94,10 +88,8 @@ test("handle exposes the real mounted player's interaction regions", async ({ pa
     async ({ xml, entry }) => {
       await customElements.whenDefined("qti-assessment-item-player");
 
-      const adapter: typeof import("../../packages/player/src/player-adapter.js") = await import(
-        entry
-      );
-      const element = document.createElement("qti-assessment-item-player");
+      const adapter: typeof import("../../packages/player/src/index.js") = await import(entry);
+      const element = new adapter.QtiAssessmentItemPlayer();
       document.body.append(element);
       await element.loadXml(xml);
       const handle = adapter.createQtiAssessmentItemPlayerHandle(() => element);
@@ -114,8 +106,7 @@ test("handle exposes the real mounted player's interaction regions", async ({ pa
     },
     {
       xml: choice.xml,
-      entry:
-        "/@fs" + new URL("../../packages/player/src/player-adapter.ts", import.meta.url).pathname,
+      entry: "/@fs" + new URL("../../packages/player/src/index.ts", import.meta.url).pathname,
     },
   );
   expect(result).toContainEqual({

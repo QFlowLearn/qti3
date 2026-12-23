@@ -99,7 +99,7 @@ export function validateNumericOperands(
     case "variable":
       return;
     default:
-      return assertNever(expression);
+      assertNever(expression);
   }
   for (const operand of expressionChildren(expression)) {
     const type = variables.typeOf(operand);

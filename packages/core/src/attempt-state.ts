@@ -310,12 +310,10 @@ function isTemplateGenerationEnvironment(value: unknown): boolean {
     value.numAttempts < 0
   )
     return false;
-  if (
-    !(
-      value.duration === null ||
-      (typeof value.duration === "number" && Number.isFinite(value.duration) && value.duration >= 0)
-    )
-  )
+  if (!(
+    value.duration === null ||
+    (typeof value.duration === "number" && Number.isFinite(value.duration) && value.duration >= 0)
+  ))
     return false;
   const context = value.context;
   return (

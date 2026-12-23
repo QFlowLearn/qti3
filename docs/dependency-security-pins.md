@@ -8,8 +8,9 @@ runtime dependencies from these development tools.
 
 Use Node 26.13.1 from `.node-version` and pnpm 12.21.0. The compiler is TypeScript
 7.0.2; Vite 8.3.8 uses native Oxc transforms. Vitest 5.1.1, Playwright 1.65.1,
-axe-core 4.14.1, oxfmt 0.79.0, and Oxlint 1.94.0 own testing and static checks.
-The full compiler build remains independent of type-aware lint.
+axe-core 4.14.1, Oxfmt 0.82.0, and Oxlint 1.97.0 own testing and static checks.
+These versions align formatting and type-aware promise checks with the other QFlow projects.
+Landmines 0.4.0 supplies the shared test rules. The compiler build stays independent of lint.
 
 Node declarations stay on the latest Node 22 release line to check the minimum
 supported runtime API. Adapter test dependencies stay within their supported
@@ -38,7 +39,7 @@ unfiltered audit, and `pnpm release:check`.
 
 ## Type-aware promise checks
 
-Oxlint uses `tsrs` 7.1.0-beta.tsrs3 as its type-aware backend. Oxlint is MIT
+Oxlint uses `tsrs` 7.1.0-rc.3 as its type-aware backend. Oxlint is MIT
 licensed; tsrs and its native packages are Apache-2.0 licensed.
 
 Packages, browser tests, and manual examples enforce `await-thenable`,

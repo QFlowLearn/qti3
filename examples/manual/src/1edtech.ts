@@ -1,6 +1,6 @@
 import {
   defineQtiAssessmentItemPlayer,
-  type QtiAssessmentItemPlayer,
+  QtiAssessmentItemPlayer,
 } from "@longsightgroup/qti3-player";
 
 defineQtiAssessmentItemPlayer();
@@ -30,7 +30,10 @@ const meta = requiredElement("#meta") as HTMLElement;
 const xmlInput = requiredElement("#xml") as HTMLTextAreaElement;
 const reload = requiredElement("#reload") as HTMLButtonElement;
 const events = requiredElement("#events") as HTMLPreElement;
-const player = requiredElement("qti-assessment-item-player") as QtiAssessmentItemPlayer;
+const playerElement = requiredElement("qti-assessment-item-player");
+if (!(playerElement instanceof QtiAssessmentItemPlayer))
+  throw new Error("Player was not upgraded.");
+const player = playerElement;
 
 let allExamples: ExampleEntry[] = [];
 let visibleExamples: ExampleEntry[] = [];

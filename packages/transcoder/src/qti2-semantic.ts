@@ -237,7 +237,7 @@ function mapped(
 
 function customInteraction(
   interaction: QtiInteraction,
-  revision: Qti2Revision,
+  _revision: Qti2Revision,
   path: string,
 ): Qti2MappedInteraction {
   const definition = interaction.portableCustom ?? interaction.customInteraction;
@@ -292,7 +292,6 @@ function customInteraction(
     ? ` responseIdentifier="${escapeXmlAttribute(interaction.responseIdentifier)}"`
     : "";
   const source = `<qti3t:source xmlns:qti3t="urn:longsightgroup:qti3-transcoder:custom:v1" encoding="application/json">${escapeXmlText(payload)}</qti3t:source>`;
-  void revision;
   return {
     kind: "native",
     source: interaction.type,

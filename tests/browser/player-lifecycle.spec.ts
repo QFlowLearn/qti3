@@ -100,9 +100,9 @@ test.describe("player lifecycle", () => {
         const result = await player.evaluate(
           (element, payload) => {
             const oldInput = element.querySelector("input, textarea");
-            if (
-              !(oldInput instanceof HTMLInputElement || oldInput instanceof HTMLTextAreaElement)
-            ) {
+            if (!(
+              oldInput instanceof HTMLInputElement || oldInput instanceof HTMLTextAreaElement
+            )) {
               throw new Error("Expected text control");
             }
             let responses = 0;

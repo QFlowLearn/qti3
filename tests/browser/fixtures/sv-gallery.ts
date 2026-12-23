@@ -399,12 +399,21 @@ interface QtiGalleryPlayer extends HTMLElement {
 }
 
 async function waitForPlayerContent(host: QtiGalleryPlayer): Promise<void> {
-  const deadline = Date.now() + 10_000;
-  while (Date.now() < deadline) {
-    if (host.querySelector(".qti3-item-body, .qti3-interaction")) return;
-    await new Promise((resolve) => requestAnimationFrame(() => resolve()));
-  }
-  throw new Error("Player did not render item content.");
+  const selector = ".qti3-item-body, .qti3-interaction";
+  if (host.querySelector(selector)) return;
+  await new Promise<void>((resolve, reject) => {
+    const observer = new MutationObserver(() => {
+      if (!host.querySelector(selector)) return;
+      observer.disconnect();
+      clearTimeout(timeout);
+      resolve();
+    });
+    const timeout = setTimeout(() => {
+      observer.disconnect();
+      reject(new Error("Player did not render item content."));
+    }, 10_000);
+    observer.observe(host, { childList: true, subtree: true });
+  });
 }
 
 /** Set after gallery module initialization for manual harness entrypoints. */
