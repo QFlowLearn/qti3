@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { interactionFixtures } from "../../packages/fixtures/src/index.js";
 import { expectResponse, pasteXml, provideResponse } from "./player-helpers.js";
 
@@ -230,7 +230,7 @@ test.describe("player validation", () => {
     await expect(page.locator("#score-panel")).toHaveAttribute("data-status", "scored");
   });
 
-  test("honors restored maximum response counts during validation", async ({ page }) => {
+  test("rejects restored choices above the authored maximum", async ({ page }) => {
     await page.goto("/");
     await pasteXml(
       page,
@@ -252,16 +252,7 @@ test.describe("player validation", () => {
 </qti-assessment-item>`,
     );
 
-    await page.locator("qti-assessment-item-player").evaluate((element) => {
-      const state = element.serialize();
-      state.responses.RESPONSE = ["A", "B"];
-      element.restore(state);
-    });
-    await page.locator("#debug-score").click();
-
-    await expect(page.locator("#score-panel")).toHaveAttribute("data-status", "blocked");
-    await expect(page.locator("#events")).toContainText("response.maximum");
-    await expect(page.locator("#events")).toContainText("Select no more than one option.");
+    await expectRejectedRestore(page, ["A"], ["A", "B"], "Select no more than one option.");
   });
 
   test("rejects authored maximum order counts during selection", async ({ page }) => {
@@ -443,7 +434,7 @@ test.describe("player validation", () => {
     );
   });
 
-  test("honors authored match-max counts during validation", async ({ page }) => {
+  test("rejects restored associations above match-max", async ({ page }) => {
     await page.goto("/");
     await pasteXml(
       page,
@@ -467,21 +458,7 @@ test.describe("player validation", () => {
 </qti-assessment-item>`,
     );
 
-    await page.locator("qti-assessment-item-player").evaluate((element) => {
-      const state = element.serialize();
-      element.restore({
-        ...state,
-        responses: {
-          ...state.responses,
-          RESPONSE: ["A B", "A C"],
-        },
-      });
-    });
-    await page.locator("#debug-score").click();
-
-    await expect(page.locator("#score-panel")).toHaveAttribute("data-status", "blocked");
-    await expect(page.locator("#events")).toContainText("response.matchMax");
-    await expect(page.locator("#events")).toContainText("Alpha may be used at most 1 time.");
+    await expectRejectedRestore(page, ["A B"], ["A B", "A C"], "Alpha may be used at most 1 time.");
   });
 
   test("prevents associate selections beyond authored match-max during interaction", async ({
@@ -714,3 +691,39 @@ test("whole-list order rejects partial submission and duplicate restoration", as
     expect(scored?.outcomes.SCORE).toBe(expected);
   }
 });
+
+async function expectRejectedRestore(
+  page: Page,
+  valid: string[],
+  invalid: string[],
+  message: string,
+) {
+  const result = await page.locator("qti-assessment-item-player").evaluate(
+    (element, values) => {
+      const state = element.serialize();
+      element.restore({ ...state, responses: { RESPONSE: values.valid } });
+      const diagnostics: Array<{ code: string; severity: string; message: string }> = [];
+      element.addEventListener("qti-diagnostics", (event) => {
+        diagnostics.push(
+          ...(event as CustomEvent<{ diagnostics: typeof diagnostics }>).detail.diagnostics,
+        );
+      });
+      let restored = false;
+      element.addEventListener("qti-restore", () => {
+        restored = true;
+      });
+      element.restore({ ...state, responses: { RESPONSE: values.invalid } });
+      return { diagnostics, restored, answer: element.serialize().responses.RESPONSE };
+    },
+    { valid, invalid },
+  );
+  expect(result.restored).toBe(false);
+  expect(result.answer).toEqual(valid);
+  expect(result.diagnostics).toContainEqual(
+    expect.objectContaining({
+      code: "player.restoreState",
+      severity: "error",
+      message: expect.stringContaining(message),
+    }),
+  );
+}

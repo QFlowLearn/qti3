@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { mkdir, mkdtemp, realpath, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { isAbsolute, join, relative, resolve } from "node:path";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -13,7 +13,7 @@ const output =
 await mkdir(output, { recursive: true, mode: 0o700 });
 const realOutput = await realpath(output);
 const relation = relative(await realpath(root), realOutput);
-if (relation === "" || (!relation.startsWith("..") && !isAbsolute(relation)))
+if (relation !== ".." && !relation.startsWith(`..${sep}`) && !isAbsolute(relation))
   throw new Error("Certification evidence must be stored outside the repository.");
 const reportPath = join(realOutput, "basic-import-items.json");
 const cli = join(root, "packages/cli/dist/index.js");
@@ -29,28 +29,37 @@ await writeFile(
   result.error ? String(result.error) : result.stderr,
   { mode: 0o600 },
 );
-if (result.status !== 0)
+if (result.error || !result.stdout.trim())
   throw new Error(`Import evidence failed. Inspect the private reports in ${realOutput}.`);
 const report = JSON.parse(result.stdout);
+const notedRows = report.coverage.rows.filter((row) => row.note);
+const notes = Object.groupBy(notedRows, (row) => row.note);
+const { node, platform, arch } = report.identity.environment;
 const summary = [
   "# Basic IMPORT item evidence",
   "",
-  `Candidate: ${report.identity.producer.revision}`,
-  `Version: ${report.identity.producer.version}`,
-  `Runtime SHA-256: ${report.identity.producer.runtimeSha256}`,
-  `Conformance revision: ${report.identity.source.revision}`,
-  `Checklist SHA-256: ${report.identity.source.workbookSha256}`,
+  `Scope: ${report.targetLevel} ${report.targetCapability} — ${report.targetScope} (${report.runScope})`,
+  `Collected: ${report.identity.collectedAt} on ${platform}/${arch}, Node ${node}`,
+  `Candidate: ${report.identity.producer.revision ?? "unavailable"}`,
+  `Clean candidate: ${report.identity.producer.clean}`,
+  `Version: ${report.identity.producer.version ?? "unavailable"}`,
+  `Runtime SHA-256: ${report.identity.producer.runtimeSha256 ?? "unavailable"}`,
+  `Conformance revision: ${report.identity.source.revision ?? "unavailable"}`,
+  `Matches reviewed source: ${report.identity.source.matchesReviewedSource}. Inputs unchanged: ${report.identity.source.inputsUnchanged}.`,
+  `Checklist SHA-256: ${report.identity.source.workbookSha256 ?? "unavailable"}`,
   "",
-  `Checklist rows: ${report.coverage.passed}/${report.coverage.required} passed; ${report.coverage.missing} missing.`,
-  `Executable cases: ${report.checked}; failures: ${report.failed}.`,
+  `Checklist rows: ${report.coverage.required} required, ${report.coverage.exercised} exercised, ${report.coverage.passed} passed, ${report.coverage.failed} failed, ${report.coverage.missing} missing.`,
+  `Executed ${report.checked} cases across ${report.packages.length} packages. Reported failures: ${report.failed}.`,
+  `Validator evidence: ${report.validatorEvidence?.status ?? "not supplied"}.`,
+  `Human review pending for ${notedRows.length} rows with ${Object.keys(notes).length} distinct checklist notes.`,
   `Automated evidence ready: ${report.automatedEvidenceReady}.`,
   "",
   "This is local evidence, not a certification decision.",
   "",
   "## Submission clarification notes",
   "",
-  ...[...new Set(report.coverage.rows.flatMap((row) => (row.note ? [row.note] : [])))].map(
-    (note) => `- ${note}`,
+  ...Object.entries(notes).map(
+    ([note, rows]) => `- Worksheet rows ${rows.map((row) => row.row).join(", ")} — ${note}`,
   ),
   "",
   "## Acceptance crosswalk",
@@ -77,7 +86,7 @@ const checked = spawnSync(
   { cwd: root, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
 );
 await writeFile(join(realOutput, "report-check.json"), checked.stdout, { mode: 0o600 });
-if (checked.status !== 0)
+if (result.status !== 0 || checked.status !== 0)
   throw new Error(
     `The evidence is not reproducible or ready for automated evidence collection. Inspect ${realOutput}.`,
   );

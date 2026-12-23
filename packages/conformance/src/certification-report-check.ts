@@ -27,6 +27,7 @@ export function checkQti3BasicImportReport(
       ],
     };
   for (const field of [
+    "conformanceSource",
     "targetCapability",
     "targetLevel",
     "targetScope",
@@ -50,6 +51,26 @@ export function checkQti3BasicImportReport(
       );
   }
   const identity = record(saved.identity) ? saved.identity : {};
+  // A replay can run elsewhere and later. The original collection record
+  // must still identify when, where and under which runtime it was produced.
+  const environment = identity.environment;
+  if (
+    !nonempty(saved.qtiRoot) ||
+    typeof identity.collectedAt !== "string" ||
+    !Number.isFinite(Date.parse(identity.collectedAt)) ||
+    new Date(identity.collectedAt).toISOString() !== identity.collectedAt ||
+    !record(environment) ||
+    !nonempty(environment.node) ||
+    !nonempty(environment.platform) ||
+    !nonempty(environment.arch)
+  ) {
+    diagnostics.push(
+      certificationDiagnostic(
+        "certification.report.collection",
+        "Saved evidence requires an input location, collection timestamp and runtime environment.",
+      ),
+    );
+  }
   for (const field of ["source", "producer"] as const) {
     if (canonical(identity[field]) !== canonical(current.identity[field]))
       diagnostics.push(
@@ -60,6 +81,9 @@ export function checkQti3BasicImportReport(
       );
   }
   return { ok: diagnostics.length === 0, diagnostics };
+}
+function nonempty(value: unknown): boolean {
+  return typeof value === "string" && value.trim().length > 0;
 }
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

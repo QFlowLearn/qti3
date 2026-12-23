@@ -22,7 +22,7 @@ describe("saved certification report check", () => {
       qtiRoot: "/another/checkout",
       identity: {
         ...current.identity,
-        collectedAt: "different time",
+        collectedAt: "2026-01-01T01:02:03.456Z",
         environment: { node: "other", platform: "other", arch: "other" },
       },
     };
@@ -30,6 +30,33 @@ describe("saved certification report check", () => {
       ok: true,
       diagnostics: [],
     });
+  });
+  it("rejects contradictory source labels and incomplete collection records", async () => {
+    const current = await comparisonFixture();
+    for (const change of [
+      { conformanceSource: "unrelated@wrong" },
+      { conformanceSource: undefined },
+      { qtiRoot: "   " },
+      { identity: { ...current.identity, collectedAt: undefined } },
+      { identity: { ...current.identity, collectedAt: "invalid" } },
+      { identity: { ...current.identity, collectedAt: "2026-02-30T00:00:00.000Z" } },
+      { identity: { ...current.identity, environment: undefined } },
+      {
+        identity: {
+          ...current.identity,
+          environment: { ...current.identity.environment, node: "" },
+        },
+      },
+      {
+        identity: {
+          ...current.identity,
+          environment: { ...current.identity.environment, arch: null },
+        },
+      },
+    ]) {
+      const saved: unknown = JSON.parse(JSON.stringify({ ...current, ...change }));
+      expect(checkQti3BasicImportReport(saved, current).ok).toBe(false);
+    }
   });
   it("refuses to approve evidence when the fresh run is not ready", async () => {
     const current = { ...(await comparisonFixture()), automatedEvidenceReady: false };

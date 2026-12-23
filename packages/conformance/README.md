@@ -110,8 +110,11 @@ qti3 certification check-import-report \
 ```
 
 The checker reruns the importer and compares scope, coverage, values, diagnostics,
-and input/build identity. Changed or stale evidence fails. Collection time and
-machine location may differ. Official checklists and member reports remain external.
+and input/build identity, including the conformance source label. Collection time,
+input location and runtime environment must be recorded and may differ between runs.
+The summary distinguishes checklist coverage from executable cases and flags notes
+for human review. A failed import still writes the crosswalk when the CLI returns
+a structured report. Official checklists and member reports remain external.
 
 Run `pnpm certification:check` locally on a trusted machine with member-authorized
 fixtures. Keep official inputs, logs, and generated reports outside this repository
