@@ -2,6 +2,11 @@ import type { QtiChoice, QtiContentNode, QtiInteraction } from "@longsightgroup/
 
 import { escapeXmlAttribute, escapeXmlText } from "./xml.js";
 
+/** Preserve literal text through both the outer XML parser and the inner HTML parser. */
+export function serializeLiteralHtmlText(text: string): string {
+  return escapeXmlText(escapeXmlText(text));
+}
+
 /** Project QTI body content into escaped HTML suitable for an XML text node. */
 export function serializeRichContentBody(
   nodes: readonly QtiContentNode[],
@@ -11,7 +16,7 @@ export function serializeRichContentBody(
   const interactionPrompts = interactions
     .map((interaction) => interaction.prompt?.trim())
     .filter((prompt): prompt is string => Boolean(prompt))
-    .filter((prompt) => !body.includes(prompt))
+    .filter((prompt) => !body.includes(escapeXmlText(prompt)))
     .map((prompt) => `<p>${escapeXmlText(prompt)}</p>`)
     .join("");
   return escapeXmlText(`${body}${interactionPrompts}`);
@@ -20,7 +25,7 @@ export function serializeRichContentBody(
 /** Project a choice's rich content into escaped HTML suitable for an XML text node. */
 export function serializeRichChoiceContent(choice: QtiChoice): string {
   if (!choice.content || choice.content.length === 0) {
-    return escapeXmlText(accessibleChoiceLabel(choice) ?? choice.identifier);
+    return serializeLiteralHtmlText(accessibleChoiceLabel(choice) ?? choice.identifier);
   }
   return escapeXmlText(serializeRichContent(choice.content));
 }
@@ -41,7 +46,7 @@ function serializeRichContent(nodes: readonly QtiContentNode[]): string {
     .map((node) => {
       switch (node.kind) {
         case "text":
-          return node.text;
+          return escapeXmlText(node.text);
         case "interaction":
           return "";
         case "printedVariable":

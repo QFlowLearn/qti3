@@ -3,7 +3,7 @@ import type { QtiInteraction } from "@longsightgroup/qti3-core";
 import { choiceScoreReconstructionWarnings } from "../choice-score-policy.js";
 import type { Qti12InteractionPolicy } from "../profiles.js";
 import { serializeCanvasItemMetadata } from "../qti12-canvas.js";
-import { serializeRichContentBody } from "../rich-content-html.js";
+import { serializeLiteralHtmlText, serializeRichContentBody } from "../rich-content-html.js";
 import type { NormalizedQti3Item } from "../source.js";
 import type { QtiTranscodeDiagnostic } from "../types.js";
 import { escapeXmlAttribute, escapeXmlText } from "../xml.js";
@@ -79,7 +79,7 @@ export function writeQti12Item(
     .join(" ");
   const prompt = isCanvasQti12Dialect(dialect)
     ? serializeRichContentBody(source.item.body, source.item.interactions) ||
-      escapeXmlText(plainPrompt)
+      serializeLiteralHtmlText(plainPrompt)
     : escapeXmlText(plainPrompt);
   const retainedAssets = source.item.interactions
     .flatMap((interaction) => [

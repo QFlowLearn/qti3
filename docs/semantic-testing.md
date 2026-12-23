@@ -106,6 +106,15 @@ They do not establish complete QTI conformance or replace browser, schema, and e
   checks that reordering mapping entries leaves each award on its own answer.
   Moodle expectations
   follow [the multiple-answer grader](https://github.com/moodle/moodle/blob/MOODLE_405_STABLE/question/type/multichoice/question.php#L486-L495).
+- [Cross-platform packages](../packages/migrator/src/cross-platform.test.ts) exercise
+  all nine ordered pairs of Moodle XML, Canvas Classic and Canvas New Quizzes.
+  Each run starts with the same synthetic Moodle bank. Cross-profile routes also
+  return to the first profile. The tests read Canvas ZIPs and Moodle question-bank
+  XML, check literal comparisons and HTML examples, and grade every answer subset
+  locally and on the server. Each item whose grade changes must have its own
+  scoring warning. For example, after 70%, 30%, −50% becomes an exact-set rule
+  in Canvas XML, returning to Moodle yields 50%, 50%, −100%. The source weights
+  cannot be inferred from the exact set. This matrix checks qti3 conversions only.
 - [Graphical scoring](../packages/core/src/graphic-scoring.test.ts) checks polygon
   edges and vertices, overlapping shapes, one award per mapped area, and repeated
   scoring through restored sessions and the server API. Graphic association pairs
@@ -191,6 +200,7 @@ in a temporary source copy to pass. It then makes the following changes one at a
 - bypass ZIP checksums, ignore missing media or drop manifest-only attachments
 - sum assessment points in binary, reverse branch priority, branch early or lose the last saved score
 - use a partial answer as a Cloze key, round a blank weight in binary or omit the second blank
+- interpret literal Canvas content or Moodle choice labels as HTML markup
 - accept a missing Canvas exclusion or sum Canvas item maxima in binary
 - discard an unknown vendor scale, drop a Moodle deduction on import or export,
   assign weights by entry position or scale mapped points twice

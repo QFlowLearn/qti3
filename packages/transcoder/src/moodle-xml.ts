@@ -60,7 +60,7 @@ function serializeQuestionFields(plan: MoodleItemPlan): string {
       return `<single>${question.single ? "true" : "false"}</single>
     <shuffleanswers>false</shuffleanswers>
     <answernumbering>abc</answernumbering>
-    ${question.answers.map((answer) => moodleAnswer(answer.text, answer.fraction)).join("\n    ")}
+    ${question.answers.map((answer) => moodleAnswer(escapeXmlText(answer.text), answer.fraction)).join("\n    ")}
     ${combinedFeedback()}`;
     case "matching":
       return `<shuffleanswers>false</shuffleanswers>
