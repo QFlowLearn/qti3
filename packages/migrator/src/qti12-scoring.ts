@@ -1,3 +1,4 @@
+import type { Qti3ChoiceMapping } from "@longsightgroup/qti3-writer";
 import { prepareQti12Feedback } from "./qti12-feedback.js";
 import { qti12MetadataField } from "./qti12-classify.js";
 import type { Qti12ItemClassification } from "./qti12-classify.js";
@@ -15,6 +16,7 @@ import {
 } from "./xml.js";
 
 interface Qti12AnswerKey {
+  readonly choiceMapping?: Qti3ChoiceMapping;
   readonly maximumScore?: number | undefined;
   readonly diagnostics?: readonly QtiMigrationDiagnostic[];
   readonly correct: ReadonlyMap<string, string[]>;
@@ -24,7 +26,7 @@ type PreparedQti12Scoring =
   | ({ readonly ok: true } & Qti12AnswerKey)
   | { readonly ok: false; readonly diagnostics: readonly QtiMigrationDiagnostic[] };
 
-/** Accept only the legacy all-or-nothing scoring subset represented by our answer-key mappers. */
+/** Accept only legacy scoring programs represented by the authoring model. */
 export function prepareQti12Scoring(
   item: XmlElement,
   path: string,
@@ -146,6 +148,12 @@ function prepareScoringProgram(
     return { ok: true, correct: new Map(), caseSensitive: new Map() };
   }
   if (kind === "essay" || kind === "upload" || kind === "unsupported") return refuseScoring(path);
+  if (kind === "choice" && !questionType && points === undefined) {
+    const response = findDescendantByLocalName(item, "response_lid");
+    if (response && attr(response, "rcardinality")?.toLowerCase() === "multiple") {
+      return additiveChoice(response, block, conditions) ?? refuseScoring(path);
+    }
+  }
   const condition = conditions[0];
   if (conditions.length !== 1 || !condition) return refuseScoring(path);
   if (!supportedDefaults(block, award)) return refuseScoring(path);
@@ -188,6 +196,87 @@ function prepareScoringProgram(
   };
 }
 
+// QTI 1.2 ASI §5. A multiple response can be mapped only when each
+// selected label contributes independently, without early exit or clipping.
+function additiveChoice(
+  response: XmlElement,
+  block: XmlElement,
+  conditions: XmlElement[],
+): PreparedQti12Scoring | undefined {
+  const id = attr(response, "ident");
+  const render = findDescendantByLocalName(response, "render_choice");
+  const declarations = findAllDescendantsByLocalName(block, "decvar");
+  const score = declarations[0];
+  if (
+    !id ||
+    !render ||
+    attr(render, "minnumber") !== null ||
+    attr(render, "maxnumber") !== null ||
+    declarations.length !== 1 ||
+    !score ||
+    !supportedDefaults(block, 0) ||
+    attr(score, "vartype")?.toLowerCase() !== "decimal" ||
+    attr(score, "defaultval") === null ||
+    attr(score, "minvalue") !== null ||
+    attr(score, "maxvalue") !== null ||
+    attr(score, "cutvalue") !== null ||
+    attr(score, "members") !== null
+  )
+    return undefined;
+  const labels = new Set(
+    findAllDescendantsByLocalName(render, "response_label").map((node) => attr(node, "ident")),
+  );
+  const points = new Map<string, number>();
+  for (const condition of conditions) {
+    const [predicate, action, ...extra] = childElements(condition);
+    if (
+      attr(condition, "continue")?.toLowerCase() !== "yes" ||
+      !predicate ||
+      !action ||
+      extra.length ||
+      localName(predicate) !== "conditionvar" ||
+      localName(action) !== "setvar" ||
+      childElements(action).length ||
+      (attr(action, "varname") ?? "SCORE") !== "SCORE"
+    )
+      return undefined;
+    const [comparison, ...others] = childElements(predicate);
+    if (
+      !comparison ||
+      others.length ||
+      localName(comparison) !== "varequal" ||
+      childElements(comparison).length ||
+      attr(comparison, "respident") !== id ||
+      attr(comparison, "index") !== null ||
+      (attr(comparison, "case") ?? "Yes").toLowerCase() !== "yes"
+    )
+      return undefined;
+    const key = comparison.textContent ?? "";
+    const operation = attr(action, "action")?.toLowerCase();
+    const raw = textOf(action).trim();
+    if (
+      !key ||
+      !labels.has(key) ||
+      normalizeIdentifier(key) !== key ||
+      points.has(key) ||
+      (operation !== "add" && operation !== "subtract") ||
+      !/^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)$/.test(raw) ||
+      !Number.isFinite(Number(raw))
+    )
+      return undefined;
+    points.set(key, operation === "subtract" ? -Number(raw) : Number(raw));
+  }
+  const entries = Array.from(points, ([mapKey, mappedValue]) => ({ mapKey, mappedValue }));
+  const correct = entries.filter((entry) => entry.mappedValue > 0).map((entry) => entry.mapKey);
+  if (!correct.length) return undefined;
+  return {
+    ok: true,
+    correct: new Map([[normalizeIdentifier(id), correct]]),
+    caseSensitive: new Map(),
+    choiceMapping: { defaultValue: 0, entries },
+  };
+}
+
 function refuseScoring(path: string): PreparedQti12Scoring {
   return {
     ok: false,
@@ -195,7 +284,7 @@ function refuseScoring(path: string): PreparedQti12Scoring {
       diagnostic(
         "qti12_response_processing_unsupported",
         "error",
-        "QTI 1.2 scoring or point metadata cannot be preserved by the supported conversion. Only explicit all-or-nothing answer programs with a zero default are accepted.",
+        "QTI 1.2 scoring or point metadata cannot be preserved by the supported conversion. Use an explicit zero-default answer key or independent additive multiple-choice rules.",
         { path, sourceFormat: "qti12" },
       ),
     ],

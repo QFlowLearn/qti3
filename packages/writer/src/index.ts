@@ -64,6 +64,7 @@ export type {
   Qti3AssociateChoice,
   Qti3AssociatePair,
   Qti3ChoiceAuthoringItem,
+  Qti3ChoiceMapping,
   Qti3ChoiceBuilderInput,
   Qti3ChoiceFeedback,
   Qti3ChoiceFeedbackEntry,

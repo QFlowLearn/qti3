@@ -249,6 +249,7 @@ function mapScoredQti12Item(
         options,
         path,
         scoring.maximumScore,
+        scoring.choiceMapping,
       );
     case "textEntry":
       return mapQti12TextEntry(

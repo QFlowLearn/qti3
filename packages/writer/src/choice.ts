@@ -58,7 +58,7 @@ export function renderQti3ChoiceItem(input: Qti3ChoiceBuilderInput): RenderedIte
     <qti-correct-response>
 ${correctValues.map((value) => `      <qti-value>${escapeXmlText(value)}</qti-value>`).join("\n")}
     </qti-correct-response>
-${choiceMappingXml(choices, scoring, correctValues)}  </qti-response-declaration>`;
+${choiceMappingXml(input, choices, correctValues)}  </qti-response-declaration>`;
 
   const maxChoices = choiceSelectionLimit(input.responseCardinality, input.maxChoices);
   const interactionAttrs = interactionAttributeList({
@@ -106,22 +106,27 @@ ${choiceMappingXml(choices, scoring, correctValues)}  </qti-response-declaration
 }
 
 function choiceMappingXml(
-  choices: readonly {
-    readonly identifier: string;
-  }[],
-  scoring: "match_correct" | "map_response",
+  input: Qti3ChoiceBuilderInput,
+  choices: readonly { readonly identifier: string }[],
   correctValues: readonly string[],
 ): string {
-  if (scoring !== "map_response") return "";
+  if (input.scoring !== "map_response") return "";
   const correctSet = new Set(correctValues);
+  const mapping = input.choiceMapping;
+  const entries =
+    mapping?.entries ??
+    choices.map(({ identifier }) => ({
+      mapKey: identifier,
+      mappedValue: correctSet.has(identifier) ? 1 : 0,
+    }));
+  const lower = mapping?.lowerBound === undefined ? "" : ` lower-bound="${mapping.lowerBound}"`;
+  const upper = mapping?.upperBound === undefined ? "" : ` upper-bound="${mapping.upperBound}"`;
   return `
-  <qti-mapping default-value="0">
-${choices
+  <qti-mapping default-value="${mapping?.defaultValue ?? 0}"${lower}${upper}>
+${entries
   .map(
-    (choice) =>
-      `    <qti-map-entry map-key="${escapeXmlAttribute(choice.identifier)}" mapped-value="${
-        correctSet.has(choice.identifier) ? "1" : "0"
-      }"/>`,
+    ({ mapKey, mappedValue }) =>
+      `    <qti-map-entry map-key="${escapeXmlAttribute(mapKey.trim())}" mapped-value="${mappedValue}"/>`,
   )
   .join("\n")}
   </qti-mapping>
@@ -133,6 +138,42 @@ export function validateQti3ChoiceItemStructure(
 ): Qti3WriterDiagnostic[] {
   const diagnostics = validateItemBase(input);
   const responseIdentifier = resolveResponseIdentifier(input.responseIdentifier);
+  if (input.choiceMapping) {
+    const { entries, defaultValue, lowerBound, upperBound } = input.choiceMapping;
+    const identifiers = new Set(input.choices.map((choice) => choice.identifier.trim()));
+    if (
+      input.scoring !== "map_response" ||
+      input.maximumScore !== undefined ||
+      input.modalFeedback?.responseProcessingXml !== undefined
+    ) {
+      diagnostics.push(
+        writerDiagnostic(
+          "conflicting_choice_score_program",
+          "choiceMapping",
+          "Explicit choice points require map_response without maximumScore scaling or custom processing.",
+        ),
+      );
+    }
+    if (
+      !Number.isFinite(defaultValue) ||
+      !entries.length ||
+      entries.some(
+        (entry) => !identifiers.has(entry.mapKey.trim()) || !Number.isFinite(entry.mappedValue),
+      ) ||
+      new Set(entries.map((entry) => entry.mapKey.trim())).size !== entries.length ||
+      (lowerBound !== undefined && !Number.isFinite(lowerBound)) ||
+      (upperBound !== undefined && !Number.isFinite(upperBound)) ||
+      (lowerBound !== undefined && upperBound !== undefined && lowerBound > upperBound)
+    ) {
+      diagnostics.push(
+        writerDiagnostic(
+          "invalid_choice_mapping",
+          "choiceMapping",
+          "Choice mappings require unique declared keys, finite points and ordered bounds.",
+        ),
+      );
+    }
+  }
   if (input.maximumScore !== undefined) {
     if (!Number.isFinite(input.maximumScore) || input.maximumScore < 0) {
       diagnostics.push(

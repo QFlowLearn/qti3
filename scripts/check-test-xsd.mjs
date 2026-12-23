@@ -160,6 +160,7 @@ try {
       "packages/core/src/fractional-mapping.test.ts",
       "packages/migrator/src/fractional-roundtrip.test.ts",
       "packages/migrator/src/interaction-grades.test.ts",
+      "packages/migrator/src/multiple-response.test.ts",
       "packages/core/src/challenge-items.test.ts",
       "packages/fixtures/src/challenges.test.ts",
       "packages/migrator/src/qti20-fidelity.test.ts",

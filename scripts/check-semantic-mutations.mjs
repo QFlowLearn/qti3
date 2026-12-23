@@ -10,6 +10,38 @@ import { fileURLToPath } from "node:url";
 // drift, timeouts, missing tests and import failures never count as killed mutants.
 const mutants = [
   {
+    id: "legacy-subtraction-sign",
+    file: "packages/migrator/src/qti12-scoring.ts",
+    before: 'operation === "subtract" ? -Number(raw) : Number(raw)',
+    after: "Number(raw)",
+    occurrences: 1,
+    witness: "multiple response 1.2 subtract",
+  },
+  {
+    id: "legacy-early-exit",
+    file: "packages/migrator/src/qti12-scoring.ts",
+    before: 'attr(condition, "continue")?.toLowerCase() !== "yes"',
+    after: "false",
+    occurrences: 1,
+    witness: "refuses multiple response stop on match",
+  },
+  {
+    id: "choice-default-penalty",
+    file: "packages/migrator/src/qti2-interactions-basic.ts",
+    before: 'defaultValue: toNumber(attr(mapping, "defaultValue") ?? "0") ?? NaN',
+    after: "defaultValue: 0",
+    occurrences: 1,
+    witness: "multiple response 2.1 bounded",
+  },
+  {
+    id: "choice-negative-marking",
+    file: "packages/writer/src/choice.ts",
+    before: 'mapped-value="${mappedValue}"',
+    after: 'mapped-value="${Math.max(0, mappedValue)}"',
+    occurrences: 1,
+    witness: "multiple response 1.2 additive",
+  },
+  {
     id: "save-frequency-drift",
     file: "packages/core/src/session-builtins.ts",
     before: "advanceSeconds(state.duration, previousTime, current)",
@@ -263,6 +295,7 @@ const files = [
   "packages/core/src/fractional-mapping.test.ts",
   "packages/migrator/src/fractional-roundtrip.test.ts",
   "packages/migrator/src/interaction-grades.test.ts",
+  "packages/migrator/src/multiple-response.test.ts",
   "packages/migrator/src/choice-semantic-matrix.test.ts",
   "packages/migrator/src/scoring-fidelity.test.ts",
 ];

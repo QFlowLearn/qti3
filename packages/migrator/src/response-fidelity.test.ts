@@ -12,34 +12,33 @@ describe("QTI 2 response migration fidelity", () => {
   it.each([
     [
       "weighted entries",
+      5,
+      2,
       'defaultValue="0"',
       '<mapEntry mapKey="A" mappedValue="5"/><mapEntry mapKey="B" mappedValue="2"/>',
     ],
-    ["nonzero default", 'defaultValue="-1"', '<mapEntry mapKey="A" mappedValue="1"/>'],
+    ["nonzero default", 1, -1, 'defaultValue="-1"', '<mapEntry mapKey="A" mappedValue="1"/>'],
     [
       "bounds",
+      0.5,
+      0,
       'defaultValue="0" lowerBound="0" upperBound="0.5"',
       '<mapEntry mapKey="A" mappedValue="1"/>',
     ],
-  ])(
-    "rejects unrepresentable choice mapping %s instead of changing scores",
-    (_label, attributes, entries) => {
-      const result = migrateQtiItemToQti3({
-        xml: item(
-          mapProcessing,
-          choiceDeclaration(
-            `<correctResponse><value>A</value></correctResponse><mapping ${attributes}>${entries}</mapping>`,
-          ),
-          choiceBody(),
+  ])("retains choice mapping %s", (_label, a, b, attributes, entries) => {
+    const result = migrateQtiItemToQti3({
+      xml: item(
+        mapProcessing,
+        choiceDeclaration(
+          `<correctResponse><value>A</value></correctResponse><mapping ${attributes}>${entries}</mapping>`,
         ),
-      });
-      expect(result.xml).toBeUndefined();
-      expect(result.authoringItem).toBeUndefined();
-      expect(result.diagnostics).toContainEqual(
-        expect.objectContaining({ code: "qti2_response_mapping_not_preserved", severity: "error" }),
-      );
-    },
-  );
+        choiceBody(),
+      ),
+    });
+    expect(result.diagnostics).toEqual([]);
+    expect(score(result.xml, "A")).toBe(a);
+    expect(score(result.xml, "B")).toBe(b);
+  });
 
   it("retains representable mapping scores", () => {
     const result = migrateQtiItemToQti3({
@@ -210,7 +209,7 @@ describe("QTI 2 response migration fidelity", () => {
     const source = item(
       mapProcessing,
       choiceDeclaration(
-        '<correctResponse><value>A</value></correctResponse><mapping defaultValue="0"><mapEntry mapKey="A" mappedValue="5"/></mapping>',
+        '<correctResponse><value>A</value></correctResponse><mapping defaultValue="0"><mapEntry mapKey="A" mappedValue="5" caseSensitive="true"/></mapping>',
       ),
       choiceBody(),
     );

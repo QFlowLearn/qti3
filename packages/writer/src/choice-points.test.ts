@@ -221,3 +221,39 @@ describe("choice point maximum through XML and the shared scoring engine", () =>
     }
   });
 });
+
+describe("explicit choice mappings", () => {
+  const entries = [{ mapKey: "A", mappedValue: 0.75 }];
+  it.each([
+    { entries: [] },
+    { entries: [...entries, ...entries] },
+    { entries: [{ mapKey: "UNKNOWN", mappedValue: 1 }] },
+    { entries: [{ mapKey: "B", mappedValue: Infinity }] },
+    { entries, defaultValue: NaN },
+    { entries, lowerBound: 1, upperBound: 0 },
+  ])("refuses invalid points or keys %j", (mapping) => {
+    const result = writeQti3AssessmentItemResult(
+      choice({
+        maximumScore: undefined,
+        scoring: "map_response",
+        choiceMapping: { defaultValue: 0, ...mapping },
+      }),
+    );
+    expect(result.ok).toBe(false);
+    expect(result.diagnostics).toContainEqual(
+      expect.objectContaining({ code: "invalid_choice_mapping" }),
+    );
+  });
+  it.each([
+    { scoring: "map_response" as const, maximumScore: 3 },
+    { scoring: "match_correct" as const, maximumScore: undefined },
+  ])("refuses conflicting scoring %j", (scoring) => {
+    const result = writeQti3AssessmentItemResult(
+      choice({ ...scoring, choiceMapping: { defaultValue: 0, entries } }),
+    );
+    expect(result.ok).toBe(false);
+    expect(result.diagnostics).toContainEqual(
+      expect.objectContaining({ code: "conflicting_choice_score_program" }),
+    );
+  });
+});

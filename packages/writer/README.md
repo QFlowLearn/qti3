@@ -44,10 +44,16 @@ earns an equal share of the maximum. Incorrect selections earn zero with no dedu
 all choices earns the maximum. For example, a 3-point item with two correct choices awards 1.5 for
 one correct choice and 3 for both. This is a defined additive policy, not a penalty policy.
 
+For unequal credit or penalties, use `scoring: "map_response"` with an explicit
+`choiceMapping`. Each entry pairs a declared `mapKey` with a finite `mappedValue`.
+Unlisted selections receive `defaultValue` per selection. Optional `lowerBound` and
+`upperBound` constrain the total. The answer key is independent of the points.
+The writer rejects combinations with `maximumScore` scaling or custom processing.
+
 The point value is encoded in QTI response processing, together with a `MAXSCORE` default and a
 positive `SCORE` `normal-maximum`. Zero-point items omit `normal-maximum`, whose QTI contract requires
 a positive value, and declare `MAXSCORE` as zero. Metadata does not rescale scores. Hosts aggregate
-the already-scored values. Omitting `maximumScore` preserves the existing one-point match or
+the already-scored values. Omitting both `maximumScore` and `choiceMapping` preserves the existing one-point match or
 one-point-per-correct-selection mapping.
 
 An explicit maximum cannot replace custom `modalFeedback.responseProcessingXml`, reuse a

@@ -1,6 +1,7 @@
 import { serializeQti2ContentChildren } from "./qti2-body.js";
 import type {
   Qti3AuthoringItem,
+  Qti3ChoiceMapping,
   Qti3GapMatchChoice,
   Qti3HottextChoice,
   Qti3InlineChoiceSlot,
@@ -39,12 +40,27 @@ import { normalizeIdentifier } from "./text.js";
 import { xmlBooleanAttribute } from "./xml-boolean.js";
 import {
   attr,
+  findDescendantByLocalName,
   findAllDescendantsByAnyLocalName,
   findAllDescendantsByLocalName,
   textOf,
   toNumber,
   type XmlElement,
 } from "./xml.js";
+
+function choiceMapping(declaration: XmlElement | undefined): Qti3ChoiceMapping | undefined {
+  const mapping = findDescendantByLocalName(declaration, "mapping");
+  if (!mapping) return undefined;
+  return {
+    defaultValue: toNumber(attr(mapping, "defaultValue") ?? "0") ?? NaN,
+    lowerBound: toNumber(attr(mapping, "lowerBound")),
+    upperBound: toNumber(attr(mapping, "upperBound")),
+    entries: findAllDescendantsByLocalName(mapping, "mapentry").map((entry) => ({
+      mapKey: attr(entry, "mapKey") ?? "",
+      mappedValue: toNumber(attr(entry, "mappedValue")) ?? NaN,
+    })),
+  };
+}
 
 export function mapChoice(
   interaction: XmlElement,
@@ -91,6 +107,9 @@ export function mapChoice(
     minChoices: toNumber(attr(interaction, "minChoices")),
     maxChoices: choiceCardinality === "single" ? 1 : maxChoices,
     scoring: hasMapping(declaration) ? "map_response" : "match_correct",
+    // Explicit MAXSCORE programs already scale unit weights. The fidelity
+    // gate compares those programs and mappings before accepting the item.
+    choiceMapping: context.maximumScore === undefined ? choiceMapping(declaration) : undefined,
     maximumScore: context.maximumScore,
   };
 }

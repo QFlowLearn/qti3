@@ -154,6 +154,14 @@ export interface Qti3ResponseFeedback {
   readonly incorrect?: Qti3ResponseFeedbackContent | undefined;
 }
 
+/** Explicit per-selection points, applied before optional total bounds. */
+export interface Qti3ChoiceMapping {
+  readonly defaultValue: number;
+  readonly lowerBound?: number | undefined;
+  readonly upperBound?: number | undefined;
+  readonly entries: readonly { readonly mapKey: string; readonly mappedValue: number }[];
+}
+
 export interface Qti3ChoiceAuthoringItem extends Qti3AuthoringItemBase {
   readonly interactionType: "choice";
   readonly responseCardinality: "single" | "multiple";
@@ -162,6 +170,8 @@ export interface Qti3ChoiceAuthoringItem extends Qti3AuthoringItemBase {
   readonly shuffle?: boolean | undefined;
   readonly minChoices?: number | undefined;
   readonly maxChoices?: number | undefined;
+  /** Requires map_response and cannot be combined with maximumScore scaling. */
+  readonly choiceMapping?: Qti3ChoiceMapping | undefined;
   readonly scoring?: Qti3ResponseProcessingTemplate | undefined;
   /**
    * Explicit non-negative finite point maximum for writer-generated choice scoring.

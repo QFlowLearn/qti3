@@ -30,6 +30,11 @@ They do not establish complete QTI conformance or replace browser, schema, and e
   response identifier to RESPONSE. Grade expectations never come from the migrated answer key.
   Tests validate migrated items and preserve presentation through JSON restoration with a
   different supplied seed. Both pinned correct answers and pinned distractors are covered.
+- [Multiple-response migration](../packages/migrator/src/multiple-response.test.ts) checks
+  all 16 subsets of four options plus null, including reversed selections and JSON restoration.
+  The independent tables cover QTI 1.2 additive and subtractive points, QTI 2.1 and 2.2
+  bounded penalties and exact matches. Both repair policies must retain grades through both
+  standard export profiles and refuse unsupported control flow.
 - Fractional choice and point mappings exercise inclusive tolerance endpoints and a decimal
   rounding tie. The same selected answers must earn the same score in different orders, both
   before and after JSON restoration. Mapping and sum operators add finite values in common
@@ -75,6 +80,8 @@ in a temporary source copy to pass. It then makes the following changes one at a
 - add fractional mapping values using intermediate binary rounding
 - replace mapped dropdown scores with zero
 - ignore declared outcomes when choosing test execution
+- reverse legacy subtraction or ignore early exit
+- remove the default choice penalty or clamp negative option points to zero
 - accumulate binary rounding errors on frequent saves
 - drop a millisecond when truncating host duration
 - count suspended time
@@ -127,9 +134,8 @@ found, even if generation also detects it.
 ## Next boundaries
 
 The bounded pilots deliberately do not model all session behavior. Extend them with independent
-models for attempt counts, advancing clocks, template visibility, feedback triggers, and PCI
-state. Add multiple-response and partial-credit source scoring programs to migration coverage,
-including explicit refusal under safe repair. Register new precise spec claims in the existing
-conformance ledger rather than creating a second support catalog. Review expected behavior
+models for template visibility, feedback triggers, and PCI state. Extend migration coverage to
+vendor-specific point scales and composite scoring programs. Register new precise spec claims
+in the existing conformance ledger rather than creating a second support catalog. Review expected behavior
 separately from implementation changes; automated generation cannot establish that its oracle
 is correct.

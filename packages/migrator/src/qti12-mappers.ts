@@ -2,6 +2,7 @@ import { escapeXmlAttribute } from "@longsightgroup/qti3-core";
 import {
   qti3TrustedXmlFragment,
   type Qti3AuthoringChoice,
+  type Qti3ChoiceMapping,
   type Qti3AuthoringItem,
   type Qti3MatchChoice,
 } from "@longsightgroup/qti3-writer";
@@ -120,6 +121,7 @@ export function mapQti12Choice(
   options: ResolvedQtiMigrationOptions,
   path: string,
   maximumScore?: number,
+  choiceMapping?: Qti3ChoiceMapping,
 ): Qti12MapperResult {
   const sourceResponseIdentifier = normalizeIdentifier(attr(response, "ident"), "RESPONSE");
   const { source, target: responseIdentifier } = qti12ResponseIdentifiers(sourceResponseIdentifier);
@@ -145,6 +147,7 @@ export function mapQti12Choice(
     authoringItem: {
       interactionType: "choice",
       maximumScore,
+      ...(choiceMapping ? { choiceMapping, scoring: "map_response" as const } : {}),
       identifier,
       title,
       bodyHtml,

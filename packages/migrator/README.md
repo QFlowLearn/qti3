@@ -141,12 +141,18 @@ the authoring model cannot yet express it. These failures produce no converted i
 caller explicitly requests a review stub. QTI 2 `fixed` accepts both XML Boolean spellings,
 including `fixed="1"` for a pinned choice.
 
-QTI 1.2 scoring currently accepts a single positive conjunction that sets `SCORE` to 1 (or adds 1 once),
-with a zero default, over the supported single-response forms. Negation, alternative scoring
-conditions, weighted/additive scores, and unpreserved defaults return
-`qti12_response_processing_unsupported`, including under `repairPolicy: "safe"`.
-For example, Canvas matching conditions that add 50 points per pair are rejected;
-the legacy mapper does not yet translate their weighted source program to writer mappings.
+QTI 2 choice mappings preserve independent answer keys, fractional and negative points,
+default penalties and total bounds. The response fidelity checks still reject incompatible
+processing, declarations or mappings under both repair policies.
+
+QTI 1.2 single-response scoring accepts a positive conjunction that sets `SCORE` to 1
+(or adds 1 once) with a zero default. For a single unrestricted multiple-selection question,
+the importer also accepts independent `varequal` conditions with `continue="Yes"` and
+one `Add` or `Subtract` action per label. This requires an unbounded Decimal `SCORE`
+starting at zero and no separate point scale or vendor question type. Positive contributions
+form the answer key. Unlisted choices earn zero. Branching, repeated labels, score overrides
+and unsupported scales return `qti12_response_processing_unsupported` even under safe repair.
+Canvas matching conditions that add 50 points per pair remain unsupported.
 
 String correct responses and text-entry mapping keys preserve significant whitespace.
 
