@@ -57,11 +57,11 @@ export function choice(
       ),
     })),
     correctResponse: answers.flatMap((answer, index) =>
-      answer.fraction > 0 ? [`OPTION_${index + 1}`] : [],
+      (single ? answer.fraction === 1 : answer.fraction > 0) ? [`OPTION_${index + 1}`] : [],
     ),
     maximumScore: points,
     choiceMapping,
-    scoring: single ? "match_correct" : "map_response",
+    scoring: single && !choiceMapping ? "match_correct" : "map_response",
     shuffle,
   };
 }

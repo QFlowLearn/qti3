@@ -36,6 +36,25 @@ import in Moodle.
 Moodle XML is not QTI and has no applicable IMS QTI XSD or QTI reverse-migration check. Those gates
 are explicitly marked not applicable instead of being reported as false passes.
 
+## Choice scoring
+
+The exporter preserves answer weights for a single static choice interaction using
+the standard QTI 3 PURL `map_response` template on `RESPONSE`. The mapping must
+have a zero floor and an upper bound equal to the positive question maximum.
+The exporter matches points to choice identifiers and writes percentages with up
+to seven decimal places. For example, on a 2.5-point question, 1.75, 0.75 and
+−1.25 points become 70%, 30% and −50%.
+
+Single-answer questions can have one full-credit answer and nonnegative partial
+credit. Multiple-answer questions must allow all subsets. Positive fractions must
+total 100% within 0.0001 percentage points, allowing rounded thirds. Individual
+deductions can reach −100%.
+
+When these rules cannot represent a mapped score, an automatic choice conversion
+rebuilds scoring from the key and reports `profile.moodle.xml.scoring.choice_rebuilt`.
+Review the exported fractions before delivering the question. Round-trip tests
+cover the XML and the qti3 importer. A live Moodle import is a separate check.
+
 ## Product compatibility evidence
 
 A real import run may be recorded at

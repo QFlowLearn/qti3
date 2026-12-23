@@ -1,6 +1,7 @@
 import type { QtiChoice, QtiInteraction } from "@longsightgroup/qti3-core";
 
 import { choiceScoreReconstructionWarnings } from "./choice-score-policy.js";
+import { moodleChoiceFractions } from "./moodle-choice-scoring.js";
 import { itemMaximumScore } from "./item-score.js";
 import { interactionPolicyFallback, type MoodleInteractionPolicy } from "./profiles.js";
 import { declarationFor } from "./qti12/mappers.js";
@@ -107,16 +108,7 @@ export function planMoodleItem(
       emitted: mapped.emitted,
       scoring: mapped.scoring,
       fallback: mapped.fallback,
-      diagnostics: [
-        ...mapped.diagnostics,
-        ...choiceScoreReconstructionWarnings({
-          item: source.item,
-          interaction,
-          scoring: mapped.scoring,
-          profile: "moodle",
-          path: source.sourcePath,
-        }),
-      ],
+      diagnostics: mapped.diagnostics,
     };
   });
   return {
@@ -153,7 +145,34 @@ function mapSingleInteraction(
     return scalarQuestion(interaction, correct, policy, source.sourcePath);
   }
   if (policy.transformation === "choice-fallback" || interaction.type === "choice") {
-    return choiceQuestion(interaction, correct, policy, source.sourcePath);
+    const fractions = moodleChoiceFractions(source.item, interaction);
+    if (fractions && usableChoices(interaction).length === fractions.length) {
+      return {
+        type: "multichoice",
+        single: interaction.responseCardinality === "single",
+        answers: interaction.choices.map((choice, index) => ({
+          text: choiceLabel(choice),
+          fraction: fractions[index]!,
+        })),
+        scoring: "automatic",
+        emitted: "multichoice",
+        diagnostics: [],
+      };
+    }
+    const question = choiceQuestion(interaction, correct, policy, source.sourcePath);
+    return {
+      ...question,
+      diagnostics: [
+        ...question.diagnostics,
+        ...choiceScoreReconstructionWarnings({
+          item: source.item,
+          interaction,
+          scoring: question.scoring,
+          profile: "moodle",
+          path: source.sourcePath,
+        }),
+      ],
+    };
   }
   return manualQuestion(interaction, source.sourcePath);
 }

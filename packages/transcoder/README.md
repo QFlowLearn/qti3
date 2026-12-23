@@ -70,8 +70,9 @@ before assigning the item. Prefer the original QTI 3 item when those rules matte
 
 QTI 1.2 and Canvas reconstruct choice scoring as all-or-nothing; standard QTI 1.2
 awards one point, while Canvas emits a percentage with native question maxima.
-Moodle reconstructs answer fractions and deducts points for wrong multiple-answer
-selections. Authored mapping/custom processing is not copied into these formats.
+[Moodle XML](./MOODLE_XML.md) preserves bounded choice mappings when the point
+awards can be expressed exactly as answer percentages. For other automatic
+choice conversions it rebuilds fractions from the answer key.
 Conversion warnings mark that reconstruction as lossy in each affected item and
 packaged report. Ordinary single-question, one-point standard matching has no extra
 warning; Moodle multiple-answer matching still needs review. A usable export does

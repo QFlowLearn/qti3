@@ -23,7 +23,7 @@ export function readAnnotations(
         "incorrectfeedback",
         "partiallycorrectfeedback",
       ].includes(name) &&
-      (text(node) || childElements(node).length)
+      (text(node) || childElements(node).some((child) => localName(child) !== "text"))
     ) {
       const contentHtml = readField(node, files, issues);
       const settings = Object.fromEntries(

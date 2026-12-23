@@ -202,6 +202,22 @@ const mutants = [
     witness: "refuses legacy unrecognized point scale",
   },
   {
+    id: "moodle-export-entry-order",
+    file: "packages/transcoder/src/moodle-choice-scoring.ts",
+    before: "marks.get(choice.identifier)",
+    after: "mapping.entries[fractions.length]?.mappedValue",
+    occurrences: 1,
+    witness: "preserves mapped marks by identifier",
+  },
+  {
+    id: "moodle-export-drop-deduction",
+    file: "packages/transcoder/src/moodle-choice-scoring.ts",
+    before: "fractions.push(fraction)",
+    after: "fractions.push(Math.max(0, fraction))",
+    occurrences: 1,
+    witness: "preserves unequal Moodle credit",
+  },
+  {
     id: "discard-moodle-penalty",
     file: "packages/migrator/src/lms/moodle.ts",
     before: "scaledPoints(points, option.fraction)",

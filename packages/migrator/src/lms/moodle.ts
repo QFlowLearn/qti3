@@ -152,18 +152,32 @@ function convertQuestion(
       fraction: fraction(answer, issues),
     }));
     const single = !["false", "0"].includes(fieldText(question, "single"));
-    if (single) return choice(base, options, true, points, shuffle, issues);
-    const positive = options.reduce((sum, option) => sum + Math.max(0, option.fraction), 0);
-    // Allow rounded exported thirds, but never replace the authored fractions.
-    if (Math.abs(positive - 1) > 0.000001 || options.some((o) => Math.abs(o.fraction) > 1)) {
-      issues.push({
-        code: "LMS_SCORING_REVIEW",
-        message:
-          "Multiple-choice fractions must be within ±100% and positive weights must total 100%.",
-      });
-      return undefined;
+    // Single-answer fractions are alternatives. Only the full-credit option is the key.
+    if (single) {
+      const full = options.filter((o) => o.fraction === 1);
+      if (full.length !== 1 || options.some((o) => o.fraction < 0 || o.fraction > 1)) {
+        issues.push({
+          code: "LMS_SCORING_REVIEW",
+          message:
+            "Single-answer choices require one full-credit option and fractions from 0 to 100%.",
+        });
+        return undefined;
+      }
+      if (!options.some((o) => o.fraction > 0 && o.fraction < 1))
+        return choice(base, options, true, points, shuffle, issues);
+    } else {
+      const positive = options.reduce((sum, option) => sum + Math.max(0, option.fraction), 0);
+      // Allow rounded exported thirds, but never replace the authored fractions.
+      if (Math.abs(positive - 1) > 0.000001 || options.some((o) => Math.abs(o.fraction) > 1)) {
+        issues.push({
+          code: "LMS_SCORING_REVIEW",
+          message:
+            "Multiple-choice fractions must be within ±100% and positive weights must total 100%.",
+        });
+        return undefined;
+      }
     }
-    return choice(base, options, false, points, shuffle, issues, {
+    return choice(base, options, single, points, shuffle, issues, {
       defaultValue: 0,
       lowerBound: 0,
       upperBound: points,

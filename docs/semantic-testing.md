@@ -94,9 +94,13 @@ They do not establish complete QTI conformance or replace browser, schema, and e
   pair weights and a sequence bonus. QTI 2 exports retain both rules and reimport refuses
   partial conversion. QTI 1.2 and Canvas receipts flag rebuilt scoring for both interactions.
 - [Vendor scoring](../packages/migrator/src/vendor-scoring.test.ts) verifies Canvas
-  percentage conversion and Moodle multiple-answer grading against explicit grades and
+  percentage conversion and Moodle choice grading against explicit grades and
   maxima, including zero-point items, fractional marks, deductions, and rounded weights.
-  Each exchange checks QTI 2.1 and 2.2 with both repair policies. Moodle expectations
+  The Moodle cases check QTI 2.1, QTI 2.2 and Moodle XML reimport under both repair
+  policies. They score every subset of a 70%, 30%, −50% question and distinguish
+  a partially correct single answer from the full-credit key. A question-bank export
+  checks that reordering mapping entries leaves each award on its own answer.
+  Moodle expectations
   follow [the multiple-answer grader](https://github.com/moodle/moodle/blob/MOODLE_405_STABLE/question/type/multichoice/question.php#L486-L495).
 - [Graphical scoring](../packages/core/src/graphic-scoring.test.ts) checks polygon
   edges and vertices, overlapping shapes, one award per mapped area, and repeated
@@ -183,7 +187,8 @@ in a temporary source copy to pass. It then makes the following changes one at a
 - bypass ZIP checksums, ignore missing media or drop manifest-only attachments
 - sum assessment points in binary, reverse branch priority, branch early or lose the last saved score
 - use a partial answer as a Cloze key, round a blank weight in binary or omit the second blank
-- discard an unknown vendor scale, drop a Moodle deduction or scale mapped points twice
+- discard an unknown vendor scale, drop a Moodle deduction on import or export,
+  assign weights by entry position or scale mapped points twice
 - grade an ordered response as an unordered set
 - assign one point to every correct directed pair
 - limit a restored QTI 2.1 gap-match response to one pair

@@ -225,6 +225,10 @@ aliases, matching partial credit, repeated drag targets, and source point scales
 are retained. Matching/gap pairs use explicit writer mapping weights; omitted
 pair weights in existing writer callers still mean one point.
 
+Moodle XML single-answer multichoice questions can award partial credit.
+Exactly one answer must earn 100%. Other answers can earn from zero up to
+but excluding 100%. Only the full-credit answer becomes the QTI key.
+
 For Moodle XML multiple-answer questions, each selection contributes its signed
 fraction of `defaultgrade`. The total is bounded between zero and the source mark.
 Positive fractions must total one within 0.000001 to allow rounded exports. The

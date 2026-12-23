@@ -99,6 +99,14 @@ function validateMultichoice(question: Element, context: string, failures: strin
   const fractions = answers.map((answer) => Number(answer.getAttribute("fraction")));
   if (fractions.some((fraction) => !Number.isFinite(fraction))) {
     failures.push(`${context} multichoice answer fractions must be numeric`);
+  } else if (childText(question, "single") === "true") {
+    if (
+      fractions.filter((fraction) => fraction === 100).length !== 1 ||
+      fractions.some((fraction) => fraction < 0 || fraction > 100)
+    )
+      failures.push(
+        `${context} single-answer choices require one full-credit answer and fractions from 0 to 100`,
+      );
   } else {
     const positiveTotal = fractions
       .filter((fraction) => fraction > 0)
