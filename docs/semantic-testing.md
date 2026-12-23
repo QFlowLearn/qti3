@@ -8,6 +8,9 @@ They do not establish complete QTI conformance or replace browser, schema, and e
 
 `pnpm test:semantic` runs the focused suites. They also run under `pnpm verify`.
 
+- [Package integrity](../packages/transcoder/src/package-integrity.test.ts) covers stored and
+  deflated ZIP checksums, shared media, missing files and attachment ownership across authored
+  and zipped inputs. A one-byte change must invalidate an otherwise readable package.
 - Execution acceptance checks twelve unsupported features both with and without a declared
   outcome, through both public parser entry points. Existing positive cases check fixed delivery
   and default outcome initialization. Diagnostic codes and severity must agree; source offsets
@@ -112,6 +115,7 @@ It remains part of the full release check; Node sequences make no DOM claim.
 `pnpm check:semantic-mutations /tmp/semantic-mutations.json` first requires every pilot test
 in a temporary source copy to pass. It then makes the following changes one at a time.
 
+- bypass ZIP checksums, ignore missing media or drop manifest-only attachments
 - sum assessment points in binary, reverse branch priority, branch early or lose the last saved score
 - use a partial answer as a Cloze key, round a blank weight in binary or omit the second blank
 - discard an unknown vendor scale, drop a Moodle deduction or scale mapped points twice

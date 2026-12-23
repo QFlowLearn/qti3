@@ -10,6 +10,30 @@ import { fileURLToPath } from "node:url";
 // drift, timeouts, missing tests and import failures never count as killed mutants.
 const mutants = [
   {
+    id: "skip-zip-checksum",
+    file: "packages/core/src/qti-package-zip.ts",
+    before: "if (zipCrc32(expanded) !== entry.crc32)",
+    after: "if (false)",
+    occurrences: 1,
+    witness: "package integrity: a one-byte media change",
+  },
+  {
+    id: "ignore-missing-media",
+    file: "packages/writer/src/package-build.ts",
+    before: "for (const href of discovered.hrefs)",
+    after: "for (const href of [])",
+    occurrences: 1,
+    witness: "package integrity: reject missing items/captions",
+  },
+  {
+    id: "lose-manifest-attachments",
+    file: "packages/transcoder/src/package-load.ts",
+    before: "for (const file of resource.files) paths.add(file.href);",
+    after: "",
+    occurrences: 1,
+    witness: "package integrity: preserve manifest-only attachments",
+  },
+  {
     id: "assessment-binary-sum",
     file: "packages/core/src/test-processing.ts",
     before: "return sumDecimals(terms);",
@@ -470,6 +494,7 @@ const files = [
   "packages/core/src/compound-adaptive.test.ts",
   "packages/core/src/test-execution-profile.test.ts",
   "packages/core/src/assessment-routes.test.ts",
+  "packages/transcoder/src/package-integrity.test.ts",
   "packages/core/src/session-sequences.test.ts",
   "packages/core/src/feedback-template.test.ts",
   "packages/core/src/fractional-mapping.test.ts",

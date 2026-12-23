@@ -1,4 +1,5 @@
 import {
+  discoverQtiPackageContentAssets,
   normalizePackagePath,
   parseQtiXml,
   QTI_PACKAGE_MANIFEST_PATH,
@@ -41,8 +42,37 @@ export function buildPackage(input: Qti3PackageAuthoringInput): BuildPackageResu
   const baseDiagnostics = validatePackageBase(input);
   const normalizedResult = normalizePackage(input);
   const graphDiagnostics = validatePackageGraph(normalizedResult.normalized);
+  const normalized = normalizedResult.normalized;
+  const assets = new Map(
+    normalized.items.flatMap((item) => item.assets.map((asset) => [asset.path, asset] as const)),
+  );
+  const items = normalized.items.map((item) => {
+    if (!item.xml) return item;
+    const discovered = discoverQtiPackageContentAssets(item.xml, item.path);
+    for (const diagnostic of discovered.diagnostics) {
+      if (diagnostic.severity === "error" && diagnostic.code !== "xml.parse")
+        graphDiagnostics.push(writerDiagnostic(diagnostic.code, item.path, diagnostic.message));
+    }
+    // A shared file may be supplied once, including by a later item.
+    const declared = new Set(item.assets.map((asset) => asset.path));
+    const linked = [...item.assets];
+    for (const href of discovered.hrefs) {
+      if (declared.has(href)) continue;
+      const asset = assets.get(href);
+      if (asset) linked.push(asset);
+      else
+        graphDiagnostics.push(
+          writerDiagnostic(
+            "package.asset.missing",
+            href,
+            `Package item ${item.path} requires missing asset ${href}.`,
+          ),
+        );
+    }
+    return { ...item, assets: linked };
+  });
   return {
-    normalized: normalizedResult.normalized,
+    normalized: { ...normalized, items },
     diagnostics: [...baseDiagnostics, ...normalizedResult.diagnostics, ...graphDiagnostics],
   };
 }

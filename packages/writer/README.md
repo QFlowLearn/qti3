@@ -210,8 +210,11 @@ and item-owned assets, and `writeQti3PackageZipResult(input)` for deterministic 
 result APIs validate item XML through `@longsightgroup/qti3-core` and return typed diagnostics.
 Convenience APIs without `Result` throw `Qti3WriterError`.
 
-Package writing currently targets item-bank packages. Assets are explicit: declare each asset on the
-item that owns the manifest resource. The writer does not rewrite URLs inside trusted item XML.
+Package writing currently targets item-bank packages. Supply local assets on the owning item.
+The writer resolves recognized media, stylesheet and stimulus references relative to the item.
+Missing local files produce `package.asset.missing` before any output is written. A shared file
+can be supplied once. Each item that references it receives a manifest entry, and the archive
+contains one copy. Declare other attachments on each owner. Trusted XML URLs stay unchanged.
 `@longsightgroup/qti3-core` infers asset media types from file extensions when packages are parsed.
 
 Manifests declare `QTI Item Bank` metadata with schema version `3.0.1` and include the required

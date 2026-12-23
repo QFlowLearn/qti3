@@ -1,6 +1,10 @@
 import { detectPackageMediaType } from "@longsightgroup/qti3-core";
 import type { Qti3PackageAsset, Qti3PackageItem } from "@longsightgroup/qti3-writer";
-import { writeQti3PackageFilesResult } from "@longsightgroup/qti3-writer";
+import {
+  validateQti3Package,
+  writeQti3PackageFilesResult,
+  type Qti3WriterDiagnostic,
+} from "@longsightgroup/qti3-writer";
 
 import { diagnostic, hasErrors } from "./diagnostics.js";
 import { migrationPackageIdentifier } from "./identifiers.js";
@@ -21,6 +25,31 @@ export type MigrationPackageEntriesResult =
   | { readonly ok: false; readonly diagnostics: readonly QtiMigrationDiagnostic[] };
 
 export function migrationResultToPackage(result: QtiMigrationResult): QtiPackageMigrationResult {
+  const built = buildMigrationPackage(result);
+  if (!built.ok) return built;
+  const diagnostics = validateQti3Package(built.package);
+  return diagnostics.length ? writerFailure(built.diagnostics, diagnostics) : built;
+}
+
+function writerFailure(
+  diagnostics: readonly QtiMigrationDiagnostic[],
+  writerDiagnostics: readonly Qti3WriterDiagnostic[],
+) {
+  return {
+    ok: false,
+    diagnostics: [
+      ...diagnostics,
+      {
+        code: "writer_diagnostics",
+        severity: "error",
+        message: "QTI 3 writer rejected migrated package files.",
+        writerDiagnostics,
+      },
+    ],
+  } as const;
+}
+
+function buildMigrationPackage(result: QtiMigrationResult): QtiPackageMigrationResult {
   const itemDiagnostics = result.items.flatMap((item) => item.diagnostics);
   const assetDiagnostics: QtiMigrationDiagnostic[] = [];
   const assetsByPath = migrationAssetsByPath(result.assets, assetDiagnostics);
@@ -48,26 +77,13 @@ export function migrationResultToPackage(result: QtiMigrationResult): QtiPackage
 export function migrationResultToPackageEntries(
   result: QtiMigrationResult,
 ): MigrationPackageEntriesResult {
-  const packageResult = migrationResultToPackage(result);
+  const packageResult = buildMigrationPackage(result);
   if (!packageResult.ok) {
     return { ok: false, diagnostics: packageResult.diagnostics };
   }
 
   const files = writeQti3PackageFilesResult(packageResult.package);
-  if (!files.ok) {
-    return {
-      ok: false,
-      diagnostics: [
-        ...packageResult.diagnostics,
-        {
-          code: "writer_diagnostics",
-          severity: "error",
-          message: "QTI 3 writer rejected migrated package files.",
-          writerDiagnostics: files.diagnostics,
-        },
-      ],
-    };
-  }
+  if (!files.ok) return writerFailure(packageResult.diagnostics, files.diagnostics);
 
   return {
     ok: true,

@@ -73,6 +73,8 @@ test("rejects malformed ZIP headers, ambiguous paths, unsupported methods, and r
   page,
 }) => {
   await page.goto("/");
+  const damaged = createStoredZip({ "media/poster.svg": "<svg/>" });
+  damaged[damaged.indexOf("<svg/>")] = 65;
   const mismatch = createStoredZip({ "item.xml": itemXml });
   mismatch.writeUInt32LE(1, 22);
   const unsupported = createStoredZip({ "item.xml": itemXml });
@@ -82,6 +84,7 @@ test("rejects malformed ZIP headers, ambiguous paths, unsupported methods, and r
   const cases = [
     { bytes: Buffer.from("not a ZIP") },
     { bytes: mismatch },
+    { bytes: damaged },
     { bytes: unsupported },
     { bytes: createStoredZip({ "../item.xml": itemXml }) },
     { bytes: createStoredZip({ "items/../item.xml": itemXml }) },

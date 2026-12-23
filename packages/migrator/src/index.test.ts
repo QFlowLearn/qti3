@@ -147,10 +147,26 @@ describe("@longsightgroup/qti3-migrator", () => {
     expectValidXml(result.items[0]?.xml ?? "");
   });
 
-  it("emits unique sibling paths for multi-item QTI 1.2 package resources", async () => {
+  it("rejects a migrated package when a repaired hotspot still lacks its image", async () => {
     const bytes = createStoredZip({
       "imsmanifest.xml": manifest("imsqti_xmlv1p2", "assessment/quiz.xml"),
       "assessment/quiz.xml": qti12Items(),
+      "items/image.png": new Uint8Array([1, 2, 3]),
+    });
+    const result = await migrateQtiToQti3Package(
+      { filename: "missing-image.zip", bytes },
+      { repairPolicy: "safe" },
+    );
+    expect(result.ok).toBe(false);
+    expect(result.diagnostics.flatMap((d) => d.writerDiagnostics ?? [])).toContainEqual(
+      expect.objectContaining({ code: "package.asset.missing", path: "assessment/image.png" }),
+    );
+  });
+
+  it("emits unique sibling paths for multi-item QTI 1.2 package resources", async () => {
+    const bytes = createStoredZip({
+      "imsmanifest.xml": manifest("imsqti_xmlv1p2", "assessment/quiz.xml"),
+      "assessment/quiz.xml": qti12Items("../items/image.png"),
       "items/image.png": new Uint8Array([1, 2, 3]),
     });
 
@@ -258,7 +274,7 @@ describe("@longsightgroup/qti3-migrator", () => {
       {
         sourcePath: "assessment/quiz.xml",
         files: {
-          "assessment/quiz.xml": new TextEncoder().encode(qti12Items()),
+          "assessment/quiz.xml": new TextEncoder().encode(qti12Items("shared.png")),
           "assessment/shared.png": new Uint8Array([1, 2, 3]),
         },
       },
@@ -592,13 +608,16 @@ function unsupportedQti21Item(): string {
 <assessmentItem xmlns="http://www.imsglobal.org/xsd/imsqti_v2p1" identifier="bad" title="Bad"><itemBody><unknownInteraction responseIdentifier="RESPONSE"/></itemBody></assessmentItem>`;
 }
 
-function qti12Items(): string {
+function qti12Items(imageUri?: string): string {
+  const image = imageUri
+    ? `<matimage uri="${imageUri}" imagtype="image/png" width="100" height="100"/>`
+    : "";
   return `<?xml version="1.0" encoding="UTF-8"?>
 <questestinterop>
   <item ident="choice12" title="Choice 12"><presentation><material><mattext>Pick.</mattext></material><response_lid ident="RESPONSE" rcardinality="Single"><render_choice><response_label ident="A"><material><mattext>A</mattext></material></response_label><response_label ident="B"><material><mattext>B</mattext></material></response_label></render_choice></response_lid></presentation><resprocessing><respcondition><conditionvar><varequal respident="RESPONSE">B</varequal></conditionvar><setvar varname="SCORE" action="Set">1</setvar></respcondition></resprocessing></item>
   <item ident="text12" title="Text 12"><presentation><material><mattext>Type.</mattext></material><response_str ident="RESPONSE"><render_fib/></response_str></presentation><resprocessing><respcondition><conditionvar><varequal respident="RESPONSE">answer</varequal></conditionvar><setvar varname="SCORE" action="Set">1</setvar></respcondition></resprocessing></item>
   <item ident="essay12" title="Essay question"><presentation><material><mattext>Write.</mattext></material></presentation></item>
-  <item ident="hotspot12" title="Hotspot 12"><presentation><material><mattext>Click.</mattext></material><response_lid ident="RESPONSE"><render_hotspot><response_label ident="H1" rarea="Rectangle" coords="0,0,10,10"/></render_hotspot></response_lid></presentation><resprocessing><respcondition><conditionvar><varequal respident="RESPONSE">H1</varequal></conditionvar><setvar varname="SCORE" action="Set">1</setvar></respcondition></resprocessing></item>
+  <item ident="hotspot12" title="Hotspot 12"><presentation><material><mattext>Click.</mattext>${image}</material><response_lid ident="RESPONSE"><render_hotspot><response_label ident="H1" rarea="Rectangle" coords="0,0,10,10"/></render_hotspot></response_lid></presentation><resprocessing><respcondition><conditionvar><varequal respident="RESPONSE">H1</varequal></conditionvar><setvar varname="SCORE" action="Set">1</setvar></respcondition></resprocessing></item>
 </questestinterop>`;
 }
 

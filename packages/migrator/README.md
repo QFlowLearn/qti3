@@ -42,7 +42,9 @@ const result = await migrateQtiToQti3({ filename: "quiz.zip", bytes });
 
 Use `migrateQtiToQti3Package` for complete legacy QTI packages when the output should be passed directly to
 `@longsightgroup/qti3-writer` package APIs. Package migration preserves manifest item and asset
-paths from the source package:
+paths from the source package. If a repaired item refers to a missing local image, the package
+result includes the missing path in `writerDiagnostics`. Supply the image at that path or
+correct the source reference before retrying.
 
 ```ts
 import { migrateQtiToQti3Package } from "@longsightgroup/qti3-migrator";

@@ -1,5 +1,6 @@
 import {
-  discoverQtiPackageContentAssets,
+  parseQtiPackageFromEntries,
+  type QtiPackageParseResult,
   parseQtiPackage,
   type QtiAssessmentTestPackageModel,
   type QtiStandardAlignment,
@@ -36,72 +37,36 @@ export function loadPackage(source: Qti3TranscodePackageSource):
       readonly code: "invalid_source" | "malformed_package" | "missing_asset";
       readonly diagnostics: readonly QtiTranscodeDiagnostic[];
     } {
+  let parsed: QtiPackageParseResult;
+  let files: readonly QtiTranscodeFile[];
   if (source.kind === "authoringPackage") {
     const written = writeQti3PackageFilesResult(source.package);
     if (!written.ok) {
+      const missing = written.diagnostics.every((entry) => entry.code === "package.asset.missing");
       return {
         ok: false,
-        code: "invalid_source",
+        code: missing ? "missing_asset" : "invalid_source",
         diagnostics: written.diagnostics.map((entry) => ({
-          code: `source.writer.${entry.code}`,
+          code: missing ? entry.code : `source.writer.${entry.code}`,
           severity: "error",
           message: entry.message,
           path: entry.path,
         })),
       };
     }
-    const itemPaths = new Set(source.package.items.map((item) => item.path));
-    const availablePaths = new Set(written.files.map((file) => file.path));
-    for (const file of written.files) {
-      if (!itemPaths.has(file.path) || typeof file.data !== "string") continue;
-      const discovered = discoverQtiPackageContentAssets(file.data, file.path);
-      const missing = discovered.hrefs.find((href) => !availablePaths.has(href));
-      if (missing) {
-        return {
-          ok: false,
-          code: "missing_asset",
-          diagnostics: [
-            {
-              code: "package.asset.missing",
-              severity: "error",
-              message: `Package item ${file.path} requires missing asset ${missing}.`,
-              path: missing,
-            },
-          ],
-        };
-      }
-    }
-    return {
-      ok: true,
-      package: {
-        identifier: source.package.identifier,
-        title: source.package.title ?? source.package.identifier,
-        items: written.files.flatMap((file) =>
-          itemPaths.has(file.path) && typeof file.data === "string"
-            ? [{ path: file.path, xml: file.data, standards: [] }]
-            : [],
-        ),
-        assets: written.files.filter(
-          (file) => file.path !== "imsmanifest.xml" && !itemPaths.has(file.path),
-        ),
-        assetOwners: new Map(
-          written.files
-            .filter((file) => file.path !== "imsmanifest.xml" && !itemPaths.has(file.path))
-            .map((file) => [
-              file.path,
-              source.package.items
-                .filter((item) => item.assets?.some((asset) => asset.path === file.path))
-                .map((item) => item.path),
-            ]),
-        ),
-        diagnostics: [],
-      },
-    };
+    files = written.files;
+    const encoder = new TextEncoder();
+    parsed = parseQtiPackageFromEntries(
+      files.map((file) => ({
+        path: file.path,
+        bytes: typeof file.data === "string" ? encoder.encode(file.data) : file.data,
+      })),
+    );
+  } else {
+    parsed = parseQtiPackage(source.bytes, { inflateRaw: source.inflateRaw });
+    files = parsed.entries.map((entry) => ({ path: entry.path, data: entry.bytes }));
   }
-
-  const parsed = parseQtiPackage(source.bytes, {
-    inflateRaw: source.inflateRaw,
-  });
+  const authored = source.kind === "authoringPackage" ? source.package : undefined;
   const diagnostics = parsed.diagnostics.map<QtiTranscodeDiagnostic>((entry) => ({
     code: `source.${entry.code}`,
     severity: entry.severity,
@@ -109,28 +74,60 @@ export function loadPackage(source: Qti3TranscodePackageSource):
     path: entry.path,
   }));
   if (!parsed.ok) return { ok: false, code: "malformed_package", diagnostics };
-  const entriesByPath = new Map(parsed.entries.map((entry) => [entry.path, entry.bytes]));
+  const filesByPath = new Map(files.map((file) => [file.path, file]));
   return {
     ok: true,
     package: {
-      identifier: parsed.assessmentTest?.identifier ?? "ASSESSMENT",
+      identifier: authored?.identifier ?? parsed.assessmentTest?.identifier ?? "ASSESSMENT",
       title:
+        authored?.title ??
+        authored?.identifier ??
         parsed.assessmentTest?.title ??
         parsed.assessmentTest?.identifier ??
         "Transcoded assessment",
       items: parsed.items.map((item) => ({
         path: item.href,
         xml: item.xml,
-        manifestResourceIdentifier: item.manifestResourceIdentifier,
+        manifestResourceIdentifier: authored ? undefined : item.manifestResourceIdentifier,
         standards: item.standards,
       })),
       assets: parsed.assets.flatMap((asset) => {
-        const bytes = entriesByPath.get(asset.href);
-        return bytes ? [{ path: asset.href, data: bytes }] : [];
+        const file = filesByPath.get(asset.href);
+        return file ? [file] : [];
       }),
-      assetOwners: new Map(parsed.assets.map((asset) => [asset.href, asset.referencedBy])),
+      assetOwners: assetOwners(parsed),
       assessmentTest: parsed.assessmentTest,
       diagnostics,
     },
   };
+}
+
+// Manifest references identify resources, while target writers need owning XML paths.
+// Follow auxiliary resource dependencies without assigning another item's files to the test.
+function assetOwners(parsed: QtiPackageParseResult) {
+  const resources = new Map(
+    parsed.manifestResources.map((resource) => [resource.identifier, resource]),
+  );
+  const owners = new Map<string, string[]>();
+  const documents = parsed.assessmentTest ? [...parsed.items, parsed.assessmentTest] : parsed.items;
+  const primary = new Set(documents.map((document) => document.manifestResourceIdentifier));
+  for (const document of documents) {
+    const paths = new Set(document.assetHrefs);
+    const pending = new Set(
+      document.manifestResourceIdentifier ? [document.manifestResourceIdentifier] : [],
+    );
+    for (const id of pending) {
+      const resource = resources.get(id);
+      if (!resource) continue;
+      for (const file of resource.files) paths.add(file.href);
+      for (const dependency of resource.dependencies)
+        if (!primary.has(dependency)) pending.add(dependency);
+    }
+    for (const path of paths) {
+      const list = owners.get(path) ?? [];
+      list.push(document.href);
+      owners.set(path, list);
+    }
+  }
+  return owners;
 }

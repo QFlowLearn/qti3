@@ -581,6 +581,11 @@ assessment-test ordering. ZIPs of loose XML files without `imsmanifest.xml` are
 rejected; use the XML input to inspect an individual item. Package errors retain
 their diagnostic codes, paths, and severities in the debug panel.
 
+Both ZIP readers check each expanded file against the central directory CRC-32. A mismatch
+produces `package.zip.entry.crc` and excludes the damaged file. Reject archives with errors
+even if other entries were readable. CRC-32 detects accidental corruption. Package provenance
+and integrity checks for already extracted files remain the host's responsibility.
+
 Open `/library.html` to import a QTI ZIP into the reference app's IndexedDB database.
 ZIP extraction uses core's async reader with a bounded browser inflater; imports
 and database restores use `parseQtiPackageFromEntries` and its typed diagnostics.

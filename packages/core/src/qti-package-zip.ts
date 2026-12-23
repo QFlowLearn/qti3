@@ -62,6 +62,7 @@ export interface QtiPackageEntry {
 }
 
 interface ZipEntry extends QtiPackageInflateContext {
+  readonly crc32: number;
   readonly compressed: Uint8Array;
 }
 
@@ -135,9 +136,7 @@ function appendExpandedEntry(
   expanded: Uint8Array,
   diagnostics: QtiDiagnostic[],
 ): void {
-  if (expanded.length === entry.uncompressedSize) {
-    entries.push({ path: entry.path, bytes: expanded });
-  } else {
+  if (expanded.length !== entry.uncompressedSize) {
     pushPackageDiagnostic(
       diagnostics,
       "package.zip.entry.size",
@@ -145,7 +144,32 @@ function appendExpandedEntry(
       `ZIP entry ${entry.path} expanded to ${expanded.length} bytes; expected ${entry.uncompressedSize}.`,
       entry.path,
     );
+    return;
   }
+  if (zipCrc32(expanded) !== entry.crc32) {
+    pushPackageDiagnostic(
+      diagnostics,
+      "package.zip.entry.crc",
+      "error",
+      `ZIP entry ${entry.path} failed its CRC-32 check.`,
+      entry.path,
+    );
+    return;
+  }
+  entries.push({ path: entry.path, bytes: expanded });
+}
+
+// ZIP stores the CRC-32 of the uncompressed file, including for DEFLATE entries.
+const crcTable = Uint32Array.from({ length: 256 }, (_, index) => {
+  let value = index;
+  for (let bit = 0; bit < 8; bit++) value = (value >>> 1) ^ (value & 1 ? 0xedb88320 : 0);
+  return value;
+});
+
+function zipCrc32(bytes: Uint8Array): number {
+  let crc = 0xffffffff;
+  for (const byte of bytes) crc = (crc >>> 8) ^ crcTable[(crc ^ byte) & 0xff]!;
+  return (crc ^ 0xffffffff) >>> 0;
 }
 
 function diagnoseInflateFailure(entry: ZipEntry, diagnostics: QtiDiagnostic[]): void {
@@ -284,6 +308,7 @@ function readZipDirectory(
 
     const flags = view.getUint16(offset + 8, true);
     const compressionMethod = view.getUint16(offset + 10, true);
+    const crc32 = view.getUint32(offset + 16, true);
     const compressedSize = view.getUint32(offset + 20, true);
     const uncompressedSize = view.getUint32(offset + 24, true);
     const declaredExpandedSize =
@@ -417,6 +442,7 @@ function readZipDirectory(
         compressedSize,
         uncompressedSize,
         compressionMethod,
+        crc32,
         localHeaderOffset,
         flags,
         rawName,
@@ -439,6 +465,7 @@ function readZipDirectory(
     }
     entries.push({
       path,
+      crc32,
       compressed: content,
       compressedSize,
       uncompressedSize,
@@ -480,6 +507,7 @@ function readCompressedEntry(
     readonly compressedSize: number;
     readonly uncompressedSize: number;
     readonly compressionMethod: number;
+    readonly crc32: number;
     readonly localHeaderOffset: number;
     readonly flags: number;
     readonly rawName: Uint8Array;
@@ -535,7 +563,8 @@ function readCompressedEntry(
     localName.length !== entry.rawName.length ||
     localName.some((value, index) => value !== entry.rawName[index]) ||
     (!(entry.flags & 8) &&
-      (view.getUint32(entry.localHeaderOffset + 18, true) !== entry.compressedSize ||
+      (view.getUint32(entry.localHeaderOffset + 14, true) !== entry.crc32 ||
+        view.getUint32(entry.localHeaderOffset + 18, true) !== entry.compressedSize ||
         view.getUint32(entry.localHeaderOffset + 22, true) !== entry.uncompressedSize))
   ) {
     pushPackageDiagnostic(
