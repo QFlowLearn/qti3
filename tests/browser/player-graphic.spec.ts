@@ -934,6 +934,13 @@ for (const type of [
         await expect(
           page.locator("qti-assessment-item-player picture source").first(),
         ).toHaveAttribute("srcset", /1x$/);
+      if (type === "selectPoint" && form === "picture") {
+        // Exercise the fractional image origin that exposed a one-pixel offset on Linux.
+        await page.locator("qti-assessment-item-player .qti3-point-surface").evaluate((surface) => {
+          const { y } = surface.getBoundingClientRect();
+          surface.style.translate = `0 ${Math.floor(y) + 0.25 - y}px`;
+        });
+      }
       const response = fixture.attempts[0]?.responses.RESPONSE;
       await provideResponse(page, type, response);
       if (type === "positionObject" && typeof response === "string")

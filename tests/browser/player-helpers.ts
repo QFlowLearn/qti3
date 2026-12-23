@@ -222,12 +222,14 @@ export async function clickAuthoredCoordinate(
 ): Promise<void> {
   await locator.evaluate(
     (element, point) => {
-      const rect = element.getBoundingClientRect();
+      // Target the displayed image, excluding the control border. Mouse events
+      // use integer CSS pixels even when the page lays out at fractional offsets.
       const image = element.querySelector("img");
+      const rect = (image ?? element).getBoundingClientRect();
       const authoredWidth = image?.naturalWidth || rect.width;
       const authoredHeight = image?.naturalHeight || rect.height;
-      const clientX = Math.ceil(rect.left + ((point.x - 0.49) / authoredWidth) * rect.width);
-      const clientY = Math.ceil(rect.top + ((point.y - 0.49) / authoredHeight) * rect.height);
+      const clientX = Math.round(rect.left + (point.x / authoredWidth) * rect.width);
+      const clientY = Math.round(rect.top + (point.y / authoredHeight) * rect.height);
       element.dispatchEvent(
         new MouseEvent("click", {
           bubbles: true,
