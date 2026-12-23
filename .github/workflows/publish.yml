@@ -28,6 +28,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Install official-schema validator
         run: sudo apt-get update && sudo apt-get install -y libxml2-utils
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
       - run: pnpm exec playwright install --with-deps chromium firefox webkit
       - run: pnpm release:check
       - run: |

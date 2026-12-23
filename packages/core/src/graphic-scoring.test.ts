@@ -5,7 +5,7 @@ import { assertQtiAttemptStateV1, createItemSession, scoreQtiItemServerSide } fr
 
 function grade(
   xml: string,
-  response: string[] | null,
+  response: string | string[] | null,
   expected: Record<string, number | boolean | null>,
 ) {
   const document = validQtiDocument(xml);
@@ -81,3 +81,26 @@ for (const [type, cases] of [
     grade(xml, pairs, { SCORE }),
   );
 }
+
+const circle = readFileSync(
+  new URL("../../../tests/fixtures/semantic-pilots/circle-grading.xml", import.meta.url),
+  "utf8",
+);
+// Reflect the boundary across the center. Both operators must agree for
+// negative displacements, and moving one pixel outward must lose credit.
+it.each([
+  ["105 32", 1, true],
+  ["104 32", 0, false],
+  ["32 105", 1, true],
+  ["32 104", 0, false],
+] as const)("circle grades mirrored point %s after restoration", (point, SCORE, INSIDE) => {
+  grade(circle, point, { SCORE, INSIDE });
+});
+
+it("distinguishes adjacent points when the squared radius exceeds safe integer precision", () => {
+  const large = circle
+    .replaceAll("200,200,193", "100000000,100000000,100000000")
+    .replace('width="400" height="400"', 'width="200000000" height="200000000"');
+  grade(large, "0 100000000", { SCORE: 1, INSIDE: true });
+  grade(large, "0 100000001", { SCORE: 0, INSIDE: false });
+});

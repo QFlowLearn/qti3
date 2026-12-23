@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic MIT item. A displacement of (95,168) lies exactly on the 193-unit radius. -->
+<qti-assessment-item xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" identifier="circle-grading" title="Circle boundary" time-dependent="false">
+  <qti-response-declaration identifier="RESPONSE" cardinality="single" base-type="point">
+    <qti-area-mapping default-value="0">
+      <qti-area-map-entry shape="circle" coords="200,200,193" mapped-value="1"/>
+    </qti-area-mapping>
+  </qti-response-declaration>
+  <qti-outcome-declaration identifier="SCORE" cardinality="single" base-type="float"/>
+  <qti-outcome-declaration identifier="INSIDE" cardinality="single" base-type="boolean"/>
+  <qti-item-body>
+    <qti-select-point-interaction response-identifier="RESPONSE" max-choices="1">
+      <img src="circle.svg" width="400" height="400" alt="Select a point in the circle"/>
+    </qti-select-point-interaction>
+  </qti-item-body>
+  <qti-response-processing>
+    <qti-set-outcome-value identifier="SCORE"><qti-map-response-point identifier="RESPONSE"/></qti-set-outcome-value>
+    <qti-set-outcome-value identifier="INSIDE">
+      <qti-inside shape="circle" coords="200,200,193"><qti-variable identifier="RESPONSE"/></qti-inside>
+    </qti-set-outcome-value>
+  </qti-response-processing>
+</qti-assessment-item>

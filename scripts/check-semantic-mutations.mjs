@@ -10,6 +10,14 @@ import { fileURLToPath } from "node:url";
 // drift, timeouts, missing tests and import failures never count as killed mutants.
 const mutants = [
   {
+    id: "round-away-adjacent-circle-pixel",
+    file: "packages/core/src/processing-mapping.ts",
+    before: "Number.isSafeInteger(squared)",
+    after: "Number.isInteger(squared)",
+    occurrences: 1,
+    witness: "distinguishes adjacent points",
+  },
+  {
     id: "exclude-polygon-right-edge",
     file: "packages/core/src/processing-mapping.ts",
     before: "point.x <= Math.max(xi, xj)",

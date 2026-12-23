@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic MIT fixture. Host language must not change the grade for the same English response. -->
+<qti-assessment-item xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" identifier="locale-grading" title="Frozen water" xml:lang="en" time-dependent="false">
+  <qti-response-declaration identifier="RESPONSE" cardinality="single" base-type="string"/>
+  <qti-outcome-declaration identifier="SCORE" cardinality="single" base-type="float"/>
+  <qti-outcome-declaration identifier="EXACT" cardinality="single" base-type="boolean"/>
+  <qti-outcome-declaration identifier="CONTAINS" cardinality="single" base-type="boolean"/>
+  <qti-item-body>
+    <p>Name the solid form of water. <qti-text-entry-interaction response-identifier="RESPONSE"/></p>
+  </qti-item-body>
+  <qti-response-processing>
+    <qti-set-outcome-value identifier="EXACT">
+      <qti-string-match case-sensitive="true">
+        <qti-variable identifier="RESPONSE"/>
+        <qti-base-value base-type="string">ice</qti-base-value>
+      </qti-string-match>
+    </qti-set-outcome-value>
+    <qti-set-outcome-value identifier="CONTAINS">
+      <qti-substring case-sensitive="false">
+        <qti-base-value base-type="string">ice</qti-base-value>
+        <qti-variable identifier="RESPONSE"/>
+      </qti-substring>
+    </qti-set-outcome-value>
+    <qti-response-condition>
+      <qti-response-if>
+        <qti-string-match case-sensitive="false">
+          <qti-variable identifier="RESPONSE"/>
+          <qti-base-value base-type="string">ice</qti-base-value>
+        </qti-string-match>
+        <qti-set-outcome-value identifier="SCORE"><qti-base-value base-type="float">2</qti-base-value></qti-set-outcome-value>
+      </qti-response-if>
+      <qti-response-else-if>
+        <qti-variable identifier="CONTAINS"/>
+        <qti-set-outcome-value identifier="SCORE"><qti-base-value base-type="float">1</qti-base-value></qti-set-outcome-value>
+      </qti-response-else-if>
+    </qti-response-condition>
+  </qti-response-processing>
+</qti-assessment-item>

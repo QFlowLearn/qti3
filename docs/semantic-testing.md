@@ -141,11 +141,34 @@ The existing Playwright test `restored adaptive completion locks responses and r
 host mutations` in `tests/browser/player-lifecycle.spec.ts` covers browser locks and events.
 It remains part of the full release check; Node sequences make no DOM claim.
 
+## Cross-engine scoring and restoration
+
+After `pnpm build`, run `pnpm check:cross-engine` with Deno 2 and the Playwright
+Chromium, Firefox and WebKit browsers installed. The release check runs this gate.
+It loads the same built core modules in every runtime. Deno runs offline with no
+extra permissions. Playwright serves the local modules directly to each browser
+in both English (US) and Turkish locales.
+
+The [case table](../scripts/check-cross-engine.mjs) specifies grades and selected
+outcomes independently of the runtime comparison. The [session runner](../tests/engines/session.mjs)
+checks uninterrupted attempts and JSON draft transfers in both directions between
+Node and each other runtime. The gate compares generated keys, shuffled orders,
+responses, outcomes and full serialized state at each turn, including a hint and
+a correction. The examples include decimal rounding, point geometry, weighted
+matching, ordering and text. The comparison covers core behavior only.
+
+Case-insensitive string and substring scoring use locale-independent lowercase
+conversion, consistent with mapped string keys. This prevents the host locale from
+changing the grade for `ICE`. For circular areas the point offset (95, 168) has
+squared distance 37,249, exactly the square of 193. Comparing squared distances
+keeps the point on the included boundary across engines.
+
 ## Semantic mutation gate
 
 `pnpm check:semantic-mutations /tmp/semantic-mutations.json` first requires every pilot test
 in a temporary source copy to pass. It then makes the following changes one at a time.
 
+- round the first point outside a large circle onto its boundary
 - exclude the right edge of a mapped polygon
 - use binary subtraction or binary accumulation of the mean before rounding an error
 - omit the scoring loss warning for exactly two automatically scored interactions

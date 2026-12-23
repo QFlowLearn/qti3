@@ -182,8 +182,9 @@ export function stringMatch(
   let actual = qtiValueToString(left);
   let expected = qtiValueToString(right);
   if (!caseSensitive) {
-    actual = actual.toLocaleLowerCase();
-    expected = expected.toLocaleLowerCase();
+    // A learner's browser locale must not change the score on server replay.
+    actual = actual.toLowerCase();
+    expected = expected.toLowerCase();
   }
   return substring ? actual.includes(expected) : actual === expected;
 }

@@ -536,7 +536,9 @@ and Node 26. The published packages retain their Node 22+ runtime target.
 
 ## Checks
 
-Every change should pass the same release gate locally, in CI, and before publish:
+Every change should pass the same release gate locally, in CI, and before publish.
+Install Deno 2 and the Playwright browsers for the cross-engine check. To run that
+check alone after `pnpm build`, use `pnpm check:cross-engine`.
 
 ```sh
 pnpm release:check
@@ -544,8 +546,8 @@ pnpm release:check
 
 `pnpm release:check` runs formatting, typecheck, lint, unit and conformance tests,
 accessibility checks, dependency policy, build, source-map validation, package export
-checks, transcoder evidence and legacy XSD validation, browser coverage, support metadata, and the
-built CLI fixture runner. It does not require official 1EdTech certification artifacts.
+checks, transcoder evidence and legacy XSD validation, cross-engine scoring, browser coverage,
+support metadata, and the built CLI fixture runner. It does not require official 1EdTech certification artifacts.
 
 Run certification checks locally with member-authorized files kept outside this repository:
 

@@ -1,4 +1,4 @@
-import { sumDecimals } from "./processing-decimal.js";
+import { decimal, decimalUnits, sumDecimals } from "./processing-decimal.js";
 import {
   inferProcessingExpressionType,
   type ProcessingExpressionType,
@@ -130,7 +130,25 @@ export function pointInsideArea(
   if (entry.shape === "circle") {
     const [cx, cy, radius] = entry.coords;
     if (cx === undefined || cy === undefined || radius === undefined) return false;
-    return Math.hypot(point.x - cx, point.y - cy) <= radius;
+    // Math.hypot(95, 168) can exceed 193 by one ULP in some engines.
+    // Compare squares so the same boundary point earns credit everywhere.
+    const dx = point.x - cx;
+    const dy = point.y - cy;
+    if (radius < 0 || Math.abs(dx) > radius || Math.abs(dy) > radius) return false;
+    const squared = radius * radius;
+    if (Number.isSafeInteger(squared) && Number.isInteger(dx) && Number.isInteger(dy)) {
+      return dx * dx + dy * dy <= squared;
+    }
+    // Large or fractional radii can lose a pixel or overflow when squared.
+    if (![dx, dy, radius].every(Number.isFinite)) return false;
+    const x = decimal(dx);
+    const y = decimal(dy);
+    const r = decimal(radius);
+    const exponent = Math.min(x.exponent, y.exponent, r.exponent);
+    return (
+      decimalUnits(x, exponent) ** 2n + decimalUnits(y, exponent) ** 2n <=
+      decimalUnits(r, exponent) ** 2n
+    );
   }
 
   if (entry.shape === "rect") {
