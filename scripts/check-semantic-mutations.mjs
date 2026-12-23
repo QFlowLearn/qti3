@@ -10,6 +10,14 @@ import { fileURLToPath } from "node:url";
 // drift, timeouts, missing tests and import failures never count as killed mutants.
 const mutants = [
   {
+    id: "exclude-polygon-right-edge",
+    file: "packages/core/src/processing-mapping.ts",
+    before: "point.x <= Math.max(xi, xj)",
+    after: "point.x < Math.max(xi, xj)",
+    occurrences: 1,
+    witness: "[ASI-GRAPHIC-AREAS]",
+  },
+  {
     id: "binary-subtraction-before-rounding",
     file: "packages/core/src/processing-evaluator-numeric.ts",
     before: "sumDecimals([values[0]!, -values[1]!])",
@@ -574,6 +582,7 @@ const files = [
   "packages/core/src/compound-adaptive.test.ts",
   "packages/core/src/generated-adaptive.test.ts",
   "packages/core/src/advanced-processing.test.ts",
+  "packages/core/src/graphic-scoring.test.ts",
   "packages/core/src/test-execution-profile.test.ts",
   "packages/core/src/assessment-routes.test.ts",
   "packages/core/src/response-domains.test.ts",

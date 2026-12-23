@@ -152,6 +152,16 @@ function pointInsidePolygon(point: { x: number; y: number }, coords: number[]): 
     const yi = coords[index + 1]!;
     const xj = coords[previous]!;
     const yj = coords[previous + 1]!;
+    // Ray crossings alone exclude some edges. Count points on the closed
+    // segment first, including vertices and an explicitly repeated endpoint.
+    if (
+      (point.x - xi) * (yj - yi) === (point.y - yi) * (xj - xi) &&
+      point.x >= Math.min(xi, xj) &&
+      point.x <= Math.max(xi, xj) &&
+      point.y >= Math.min(yi, yj) &&
+      point.y <= Math.max(yi, yj)
+    )
+      return true;
     const intersects =
       yi > point.y !== yj > point.y && point.x < ((xj - xi) * (point.y - yi)) / (yj - yi) + xi;
     if (intersects) inside = !inside;

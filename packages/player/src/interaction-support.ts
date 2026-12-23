@@ -185,6 +185,7 @@ export function createHotspotSvgElement(choice: QtiChoice): HotspotSvgShapeEleme
   if (shape === "poly" && coords.length >= 6) {
     const path = document.createElementNS(SVG_NAMESPACE, "path");
     path.setAttribute("d", hotspotPolygonPathData(coords));
+    path.setAttribute("fill-rule", "evenodd");
     return path;
   }
 
@@ -319,6 +320,20 @@ export function placeHotspotButton(
       blockSize: `${percent(Math.max(1, bottom - top), height)}%`,
       shape: "poly",
     });
+    // Keep the focus ring, label and sequence number outside the hit geometry.
+    const polygon = createHotspotSvgElement(choice);
+    if (polygon) {
+      const overlay = document.createElementNS(SVG_NAMESPACE, "svg");
+      overlay.classList.add("qti3-region-polygon");
+      overlay.setAttribute("aria-hidden", "true");
+      overlay.setAttribute("preserveAspectRatio", "none");
+      overlay.setAttribute(
+        "viewBox",
+        `${left} ${top} ${Math.max(1, right - left)} ${Math.max(1, bottom - top)}`,
+      );
+      overlay.append(polygon);
+      button.prepend(overlay);
+    }
     return;
   }
 

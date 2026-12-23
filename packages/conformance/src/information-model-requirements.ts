@@ -3,6 +3,23 @@ import type { QtiInformationModelRequirement } from "./information-model.js";
 /** Reviewed boundary-specific claims and explicit audit backlog; never inferred from element support. */
 export const qtiInformationModelRequirements = [
   {
+    id: "graphic-area-priority",
+    sections: ["2.11.1.6", "2.11.3.7", "5.5.4"],
+    elements: ["qti-map-response-point", "qti-area-map-entry", "qti-inside"],
+    boundary: "process",
+    disposition: "implemented",
+    rule: "Overlapping mapped areas use the first matching entry and award its value at most once. Inside accepts a container if any point is inside.",
+    limitation:
+      "Integer points on a triangle, rectangle and circle. Boundary inclusion is the engine policy. Pointer selection is covered separately in Chromium.",
+    evidence: [
+      {
+        path: "packages/core/src/graphic-scoring.test.ts",
+        marker: "[ASI-GRAPHIC-AREAS]",
+        cases: 17,
+      },
+    ],
+  },
+  {
     id: "any-n-missing-observation",
     sections: ["2.11.3.1"],
     elements: ["qti-any-n"],

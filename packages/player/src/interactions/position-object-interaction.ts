@@ -15,6 +15,7 @@ import {
   objectAssetHeight,
   objectAssetWidth,
   parsePointValue,
+  pointFromGraphicPointer,
   pointToString,
 } from "./point-value.js";
 import { createQtiInteractionRegionMarkers } from "../player/interaction-regions.js";
@@ -129,11 +130,7 @@ export function renderPositionObjectResponse(
     );
   };
   const pointFromPointer = (event: MouseEvent | PointerEvent) => {
-    const rect = stage.getBoundingClientRect();
-    point = {
-      x: Math.round(((event.clientX - rect.left) / rect.width) * width),
-      y: Math.round(((event.clientY - rect.top) / rect.height) * height),
-    };
+    point = pointFromGraphicPointer(stage, event, width, height);
     isPlaced = true;
     clamp();
   };

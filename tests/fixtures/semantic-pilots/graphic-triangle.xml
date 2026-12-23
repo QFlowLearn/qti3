@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qti-assessment-item xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" identifier="graphic-triangle" title="graphic-triangle" time-dependent="false" xml:lang="en">
+  <qti-response-declaration identifier="RESPONSE" cardinality="multiple" base-type="pair">
+    <qti-correct-response>
+      <qti-value>A B</qti-value>
+      <qti-value>C D</qti-value>
+    </qti-correct-response>
+  </qti-response-declaration>
+  <qti-outcome-declaration identifier="SCORE" cardinality="single" base-type="float">
+    <qti-default-value>
+      <qti-value>0</qti-value>
+    </qti-default-value>
+  </qti-outcome-declaration>
+  <qti-item-body>
+    <p>A diagram item asks the student to connect related parts of a field-study workflow.</p>
+    <qti-graphic-associate-interaction response-identifier="RESPONSE" max-associations="2">
+      <qti-prompt>Connect the two workflow regions that belong together: planning the route should be paired with collecting water data, and analyzing results should be paired with reporting recommendations.</qti-prompt>
+      <object data="hotspot-flow-unlabeled.svg" type="image/svg+xml" width="480" height="300"/>
+      <qti-associable-hotspot identifier="A" hotspot-label="Plan sampling route" shape="poly" coords="24,52,136,52,80,124" match-max="1"/>
+      <qti-associable-hotspot identifier="B" hotspot-label="Collect water data" shape="rect" coords="184,52,296,124" match-max="1"/>
+      <qti-associable-hotspot identifier="C" hotspot-label="Analyze results" shape="rect" coords="344,52,456,124" match-max="1"/>
+      <qti-associable-hotspot identifier="D" hotspot-label="Report recommendations" shape="rect" coords="184,178,296,250" match-max="1"/>
+      <qti-associable-hotspot identifier="E" hotspot-label="Community meeting" shape="circle" coords="420,214,28" match-max="1"/>
+    </qti-graphic-associate-interaction>
+  </qti-item-body>
+  <qti-response-processing template="https://purl.imsglobal.org/spec/qti/v3p0/rptemplates/match_correct"/>
+</qti-assessment-item>

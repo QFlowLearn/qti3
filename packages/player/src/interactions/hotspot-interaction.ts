@@ -100,6 +100,7 @@ export function renderHotspotResponse(
   };
 
   const geometryErrors: HTMLElement[] = [];
+  const targets = new Map<SVGGeometryElement, (typeof choices)[number]>();
   for (const [index, choice] of choices.entries()) {
     const shape = createHotspotSvgElement(choice);
     if (!shape) {
@@ -115,7 +116,28 @@ export function renderHotspotResponse(
     shape.setAttribute("aria-pressed", "false");
     shape.setAttribute("aria-label", hotspotSelectionAccessibleLabel(choice, index));
     if (choice.text) shape.setAttribute("title", choice.text);
-    shape.addEventListener("click", () => choose(choice));
+    targets.set(shape, choice);
+    shape.addEventListener("click", (event) => {
+      // SVG paints later siblings on top. QTI §5.68.6 gives the first
+      // overlapping choice priority while retaining authored keyboard order.
+      if (event instanceof MouseEvent && event.detail > 0) {
+        const matrix = overlay.getScreenCTM();
+        if (matrix) {
+          const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(
+            matrix.inverse(),
+          );
+          for (const [region, target] of targets) {
+            if (region === shape) break;
+            if (region.isPointInFill(point)) {
+              region.focus();
+              choose(target);
+              return;
+            }
+          }
+        }
+      }
+      choose(choice);
+    });
     bindActivateOnEnterOrSpace(shape, () => choose(choice));
     overlay.append(shape);
   }

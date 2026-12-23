@@ -10,6 +10,14 @@ space-separated `view` list includes `candidate`. Scorer, author, and other audi
 rubrics are omitted from the rendered DOM, including links and controls. This rendering
 rule does not redact the source XML; hosts control which source content they deliver.
 
+## Graphic responses
+
+The player stores point selections and object placements in authored image coordinates.
+The origin stays at the top left when the interface uses right-to-left text. A resized
+image changes the displayed marker position without rewriting the saved response.
+For overlapping hotspot choices, the first authored shape takes pointer priority.
+Keyboard users can still tab through the choices in authored order.
+
 ## Theme the player
 
 The player inherits the host’s `color-scheme`. Use `color-scheme: light dark` on

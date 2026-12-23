@@ -40,8 +40,11 @@ intended question before delivering it.
 [Mapping tests](../packages/core/src/processing-mapping.test.ts) and the response domain
 suite cover mapping type restrictions, default values, bounds, case sensitivity, repeated
 values, pair direction and overlapping areas. They use explicit expected scores. The schema
-gate validates the positive XML separately. These checks leave other processing operators,
-geometry edge cases and combinations with adaptive processing for later review.
+gate validates the positive XML separately. The [graphical scoring tests](../packages/core/src/graphic-scoring.test.ts) compare
+explicitly and implicitly closed triangles. The engine includes points on edges and
+vertices, consistent with its circle and rectangle tests. At an overlap the first
+matching entry wins, even if its credit was already awarded. These cases cover
+integer points. They do not establish behavior for every possible polygon.
 
 ## Nested processing and statistics
 

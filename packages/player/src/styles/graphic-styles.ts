@@ -15,10 +15,11 @@ button.qti3-hotspot-button[data-selected="true"] {
   outline-offset: 2px;
 }
 
+/* Authored image coordinates always start at the physical top left, including in RTL. */
 button.qti3-hotspot-button {
   position: absolute;
-  inset-inline-start: var(--qti3-graphic-region-inline-start, 0);
-  inset-block-start: var(--qti3-graphic-region-block-start, 0);
+  left: var(--qti3-graphic-region-inline-start, 0);
+  top: var(--qti3-graphic-region-block-start, 0);
   inline-size: var(--qti3-graphic-region-inline-size, auto);
   block-size: var(--qti3-graphic-region-block-size, auto);
   display: grid;
@@ -37,13 +38,40 @@ button.qti3-hotspot-button[data-shape="circle"] {
   border-radius: 50%;
 }
 
+button.qti3-hotspot-button[data-shape="poly"] {
+  pointer-events: none;
+  border: 0;
+  background: transparent !important;
+}
+
+.qti3-region-polygon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  z-index: -1;
+}
+
+.qti3-region-polygon path {
+  pointer-events: fill;
+  fill: color-mix(in srgb, Canvas 65%, transparent);
+  stroke: currentColor;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+[data-selected="true"] > .qti3-region-polygon path {
+  fill: var(--qti3-selection);
+}
+
 .qti3-hotspot-surface .qti3-hotspot-overlay .qti3-hotspot-button {
   cursor: pointer;
   fill: transparent;
   stroke: CanvasText;
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
-  pointer-events: all;
+  pointer-events: fill;
   touch-action: manipulation;
 }
 
@@ -68,8 +96,8 @@ button.qti3-hotspot-button[data-shape="circle"] {
 .qti3-graphic-gap-hotspot,
 .qti3-graphic-order-hotspot {
   position: absolute;
-  inset-inline-start: var(--qti3-graphic-region-inline-start, 0);
-  inset-block-start: var(--qti3-graphic-region-block-start, 0);
+  left: var(--qti3-graphic-region-inline-start, 0);
+  top: var(--qti3-graphic-region-block-start, 0);
   inline-size: var(--qti3-graphic-region-inline-size, auto);
   block-size: var(--qti3-graphic-region-block-size, auto);
   z-index: 2;
@@ -254,8 +282,8 @@ button.qti3-hotspot-button[data-shape="circle"] {
 }
 
 .qti3-position-object-marker[data-placed="true"] {
-  inset-inline-start: var(--qti3-position-object-marker-inline-start);
-  inset-block-start: var(--qti3-position-object-marker-block-start);
+  left: var(--qti3-position-object-marker-inline-start);
+  top: var(--qti3-position-object-marker-block-start);
 }
 
 .qti3-position-object-marker[data-dragging="true"] {
@@ -276,8 +304,8 @@ button.qti3-hotspot-button[data-shape="circle"] {
 
 .qti3-point-marker {
   position: absolute;
-  inset-inline-start: var(--qti3-point-marker-inline-start);
-  inset-block-start: var(--qti3-point-marker-block-start);
+  left: var(--qti3-point-marker-inline-start);
+  top: var(--qti3-point-marker-block-start);
   inline-size: 8px;
   block-size: 8px;
   border: 2px solid CanvasText;
@@ -308,8 +336,8 @@ button.qti3-hotspot-button[data-shape="circle"] {
 
 .qti3-graphic-gap-label {
   position: absolute;
-  inset-block-start: calc(var(--qti3-graphic-gap-label-block-start, 100%) + 0.2rem);
-  inset-inline-start: var(--qti3-graphic-gap-label-inline-start, 50%);
+  top: calc(var(--qti3-graphic-gap-label-block-start, 100%) + 0.2rem);
+  left: var(--qti3-graphic-gap-label-inline-start, 50%);
   transform: translateX(-50%);
   box-sizing: border-box;
   z-index: 3;
@@ -332,8 +360,8 @@ button.qti3-hotspot-button[data-shape="circle"] {
 }
 
 .qti3-graphic-gap-label.qti3-graphic-gap-label-in-slot {
-  inset-block-start: var(--qti3-graphic-gap-label-block-start, 0);
-  inset-inline-start: var(--qti3-graphic-gap-label-inline-start, 0);
+  top: var(--qti3-graphic-gap-label-block-start, 0);
+  left: var(--qti3-graphic-gap-label-inline-start, 0);
   inline-size: var(--qti3-graphic-gap-label-inline-size, auto);
   block-size: var(--qti3-graphic-gap-label-block-size, auto);
   max-inline-size: none;

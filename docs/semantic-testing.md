@@ -93,6 +93,12 @@ They do not establish complete QTI conformance or replace browser, schema, and e
   maxima, including zero-point items, fractional marks, deductions, and rounded weights.
   Each exchange checks QTI 2.1 and 2.2 with both repair policies. Moodle expectations
   follow [the multiple-answer grader](https://github.com/moodle/moodle/blob/MOODLE_405_STABLE/question/type/multichoice/question.php#L486-L495).
+- [Graphical scoring](../packages/core/src/graphic-scoring.test.ts) checks polygon
+  edges and vertices, overlapping shapes, one award per mapped area, and repeated
+  scoring through restored sessions and the server API. Graphic association pairs
+  are unordered while graphic gap placements retain their source and target.
+  [Browser tests](../tests/browser/player-graphic.spec.ts) exercise pointer priority,
+  keyboard order, scaled images, and target and marker placement in RTL layouts.
 - [Advanced response processing](../packages/core/src/advanced-processing.test.ts)
   grades estimates of the mean of 0.1 and 0.7. Absolute errors of 0.05 round to 0.1,
   so 0.35 and 0.45 both earn one point. Nearby answers, a cleared response, inclusive
@@ -140,6 +146,7 @@ It remains part of the full release check; Node sequences make no DOM claim.
 `pnpm check:semantic-mutations /tmp/semantic-mutations.json` first requires every pilot test
 in a temporary source copy to pass. It then makes the following changes one at a time.
 
+- exclude the right edge of a mapped polygon
 - use binary subtraction or binary accumulation of the mean before rounding an error
 - omit the scoring loss warning for exactly two automatically scored interactions
 - omit generated values when materializing adaptive prompts and hints

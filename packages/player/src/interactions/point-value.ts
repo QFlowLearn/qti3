@@ -39,3 +39,18 @@ export function objectAssetWidth(object: QtiObjectAsset | undefined, fallback: n
 export function objectAssetHeight(object: QtiObjectAsset | undefined, fallback: number): number {
   return dimension(object?.height, fallback);
 }
+
+/** The border belongs to the control, not to the authored coordinate space. */
+export function pointFromGraphicPointer(
+  surface: HTMLElement,
+  event: MouseEvent,
+  width: number,
+  height: number,
+) {
+  const image = surface.querySelector(":scope > .qti3-graphic-object-image");
+  const rect = (image ?? surface).getBoundingClientRect();
+  return {
+    x: Math.round(((event.clientX - rect.left) / rect.width) * width),
+    y: Math.round(((event.clientY - rect.top) / rect.height) * height),
+  };
+}

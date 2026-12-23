@@ -12,7 +12,7 @@ import { createQtiInteractionRegionMarkers } from "../player/interaction-regions
 import { movementButton } from "../movement.js";
 import type { PlayerMessageResolver } from "../player-message-resolver.js";
 import { maximumAllowedResponses } from "../response-limits.js";
-import { parsePointValues, pointToString } from "./point-value.js";
+import { parsePointValues, pointFromGraphicPointer, pointToString } from "./point-value.js";
 
 export function renderSelectPointResponse(
   interaction: QtiInteraction,
@@ -140,11 +140,7 @@ export function renderSelectPointResponse(
 
   surface.addEventListener("click", (event) => {
     if (event.detail === 0) return;
-    const rect = surface.getBoundingClientRect();
-    setActivePoint({
-      x: Math.round(((event.clientX - rect.left) / rect.width) * width),
-      y: Math.round(((event.clientY - rect.top) / rect.height) * height),
-    });
+    setActivePoint(pointFromGraphicPointer(surface, event, width, height));
     syncMarker();
     commit();
   });

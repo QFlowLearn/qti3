@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!-- Synthetic MIT fixture for pointer and keyboard priority. -->
+<qti-assessment-item xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" identifier="priority" title="Overlap" time-dependent="false">
+  <qti-response-declaration identifier="RESPONSE" cardinality="single" base-type="identifier">
+    <qti-correct-response>
+      <qti-value>FIRST</qti-value>
+    </qti-correct-response>
+  </qti-response-declaration>
+  <qti-outcome-declaration identifier="SCORE" cardinality="single" base-type="float"/>
+  <qti-item-body>
+    <qti-hotspot-interaction response-identifier="RESPONSE" max-choices="1">
+      <img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22200%22%20height%3D%22100%22%3E%3Crect%20width%3D%22200%22%20height%3D%22100%22%20fill%3D%22%23777%22%2F%3E%3C%2Fsvg%3E" width="200" height="100" alt="Overlapping regions"/>
+      <qti-hotspot-choice identifier="FIRST" shape="circle" coords="80,50,30" hotspot-label="Circle"/>
+      <qti-hotspot-choice identifier="SECOND" shape="rect" coords="70,10,180,90" hotspot-label="Rectangle"/>
+    </qti-hotspot-interaction>
+  </qti-item-body>
+  <qti-response-processing template="https://purl.imsglobal.org/spec/qti/v3p0/rptemplates/match_correct"/>
+</qti-assessment-item>

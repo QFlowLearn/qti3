@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { expectNoAxeViolationsOnPlayer } from "./axe-helpers.js";
 import { parseQtiXml } from "../../packages/core/src/index.js";
 import { interactionFixtures } from "../../packages/fixtures/src/index.js";
 import { expect, test } from "@playwright/test";
@@ -940,3 +942,139 @@ for (const type of [
     });
   }
 }
+
+test("overlapping hotspots give the first authored shape pointer priority without changing tab order", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await pasteXml(
+    page,
+    readFileSync(
+      new URL("../fixtures/semantic-pilots/hotspot-priority.xml", import.meta.url),
+      "utf8",
+    ),
+  );
+  const player = page.locator("qti-assessment-item-player");
+  const surface = player.locator(".qti3-hotspot-surface");
+  const first = surface.locator("circle");
+  const second = surface.locator("rect");
+  await first.focus();
+  await page.keyboard.press("Tab");
+  await expect(second).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expectResponse(page, "SECOND");
+  await surface.click({ position: { x: 85, y: 50 } });
+  await expectResponse(page, "FIRST");
+  await expect(first).toHaveAttribute("aria-pressed", "true");
+  await expect(second).toHaveAttribute("aria-pressed", "false");
+  await expectNoAxeViolationsOnPlayer(page);
+  await surface.click({ position: { x: 145, y: 50 } });
+  await expectResponse(page, "SECOND");
+  await surface.evaluate((el) => (el.style.maxInlineSize = "100px"));
+  await surface.click({ position: { x: 42, y: 24 } });
+  await expectResponse(page, "FIRST");
+  await page.locator("#debug-score").click();
+  expect(await player.evaluate((el) => el.serialize().outcomes.SCORE)).toBe(1);
+});
+
+for (const [kind, surfaceClass, markerClass] of [
+  ["selectPoint", ".qti3-point-surface", ".qti3-point-marker"],
+  ["positionObject", ".qti3-position-object-stage", ".qti3-position-object-marker"],
+] as const) {
+  test(`${kind} preserves physical image coordinates at half size and in RTL review`, async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await loadFixture(page, kind);
+    const player = page.locator("qti-assessment-item-player");
+    const surface = player.locator(surfaceClass);
+    await surface.evaluate((el) => {
+      el.style.width = "242px";
+      el.style.height = "152px";
+    });
+    const image = surface.locator(".qti3-graphic-object-image");
+    await image.scrollIntoViewIfNeeded();
+    // Browser click events use whole CSS pixels. Align the image origin so
+    // the test hits an exact authored pixel even at half size.
+    await surface.evaluate((el) => {
+      const { x, y } = el.getBoundingClientRect();
+      el.style.translate = `${Math.round(x) - x}px ${Math.round(y) - y}px`;
+    });
+    const box = await image.boundingBox();
+    if (!box) throw new Error("Missing graphic image");
+    expect([box.width, box.height]).toEqual([240, 150]);
+    await page.mouse.click(Math.round(box.x) + 24, Math.round(box.y) + 15);
+    await expectResponse(page, "48 30");
+    const saved = await player.evaluate((el) => el.serialize());
+    await player.evaluate((el, state) => el.restore(state), saved);
+    await surface.evaluate((el) => {
+      el.dir = "rtl";
+      el.style.width = "";
+      el.style.height = "";
+      el.style.translate = "";
+    });
+    const restored = await image.boundingBox();
+    const marker = await surface.locator(markerClass).boundingBox();
+    if (!restored || !marker) throw new Error("Missing restored graphic placement");
+    expect(Math.abs(marker.x + marker.width / 2 - restored.x - restored.width / 10)).toBeLessThan(
+      1,
+    );
+    expect(Math.abs(marker.y + marker.height / 2 - restored.y - restored.height / 10)).toBeLessThan(
+      1,
+    );
+    await expectResponse(page, "48 30");
+  });
+}
+
+for (const [kind, target] of [
+  ["graphicAssociate", '.qti3-graphic-associate-hotspot[data-choice-identifier="A"]'],
+  ["graphicOrder", '.qti3-graphic-order-hotspot[data-choice-identifier="A"]'],
+  ["graphicGapMatch", '.qti3-graphic-gap-hotspot[data-gap-identifier="G1"]'],
+] as const) {
+  test(`${kind} retains the left workflow target in RTL`, async ({ page }) => {
+    await page.goto("/");
+    await loadFixture(page, kind);
+    const player = page.locator("qti-assessment-item-player");
+    const surface = player.locator(".qti3-graphic-surface");
+    await surface.evaluate((el) => {
+      el.dir = "rtl";
+    });
+    const image = await surface.locator(".qti3-graphic-object-image").boundingBox();
+    if (!image) throw new Error("Missing workflow image");
+    // The first rectangle spans x=24..136 on a 480-unit image.
+    const controls = [surface.locator(target)];
+    if (kind === "graphicGapMatch") {
+      await provideResponse(page, kind, ["A G1"]);
+      controls.push(surface.locator('[data-origin-gap-identifier="G1"].qti3-graphic-gap-label'));
+    }
+    for (const control of controls) {
+      const box = await control.boundingBox();
+      if (!box) throw new Error("Missing target or assigned label");
+      expect(Math.abs(box.x + box.width / 2 - image.x - image.width / 6)).toBeLessThan(1);
+    }
+  });
+}
+
+test("graphic association ignores the empty corner of a triangle's bounding box", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await pasteXml(
+    page,
+    readFileSync(
+      new URL("../fixtures/semantic-pilots/graphic-triangle.xml", import.meta.url),
+      "utf8",
+    ),
+  );
+  const surface = page.locator("qti-assessment-item-player .qti3-graphic-associate-surface");
+  const first = surface.locator('[data-choice-identifier="A"]');
+  await surface.click({ position: { x: 32, y: 110 } });
+  await expect(first).toHaveAttribute("aria-pressed", "false");
+  await surface.click({ position: { x: 80, y: 80 } });
+  await expect(first).toHaveAttribute("aria-pressed", "true");
+  await surface.getByRole("button", { name: "Collect water data" }).click();
+  await expectResponse(page, ["A B"]);
+  await first.focus();
+  await expect(first).toBeFocused();
+  await expectNoAxeViolationsOnPlayer(page);
+});
