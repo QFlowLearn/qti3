@@ -117,6 +117,31 @@ export function mapOrder(
   };
 }
 
+function mappingScores(declaration: XmlElement | undefined) {
+  return new Map(
+    findAllDescendantsByLocalName(declaration, "mapentry").map((entry) => [
+      attr(entry, "mapKey"),
+      toNumber(attr(entry, "mappedValue")),
+    ]),
+  );
+}
+
+// The writer can attach weights to correct directed pairs. The fidelity gate
+// rejects additional scored distractors, different bounds or altered programs.
+function directedPairScoring(declaration: XmlElement | undefined) {
+  const pairs = pairValues(declaration);
+  if (!hasMapping(declaration))
+    return { correctResponse: pairs, scoring: "match_correct" as const };
+  const scores = mappingScores(declaration);
+  return {
+    correctResponse: pairs.map((pair) => ({
+      ...pair,
+      score: scores.get(`${pair.sourceIdentifier} ${pair.targetIdentifier}`),
+    })),
+    scoring: "map_response" as const,
+  };
+}
+
 export function mapMatch(interaction: XmlElement, context: Qti2Context): Qti3AuthoringItem {
   const responseIdentifier = responseIdentifierFor(interaction);
   const sets = findAllDescendantsByLocalName(interaction, "simplematchset");
@@ -128,7 +153,7 @@ export function mapMatch(interaction: XmlElement, context: Qti2Context): Qti3Aut
     responseIdentifier,
     sources: associableChoices(sets[0], "SOURCE"),
     targets: associableChoices(sets[1], "TARGET"),
-    correctResponse: pairValues(context.responseDeclMap.get(responseIdentifier)),
+    ...directedPairScoring(context.responseDeclMap.get(responseIdentifier)),
     shuffle: xmlBooleanAttribute(attr(interaction, "shuffle")),
     minAssociations: toNumber(attr(interaction, "minAssociations")),
     maxAssociations: toNumber(attr(interaction, "maxAssociations")),
@@ -212,10 +237,16 @@ export function mapExtendedText(interaction: XmlElement, context: Qti2Context): 
 
 export function mapInlineChoiceItem(context: Qti2Context): Qti3AuthoringItem {
   const interactions = findAllDescendantsByLocalName(context.body, "inlinechoiceinteraction");
+  // Reconstruct only the writer's mapped program. The response fidelity check
+  // still compares every mapping, outcome and processing rule before accepting it.
+  const mapped = interactions.every((entry, index) =>
+    hasMapping(context.responseDeclMap.get(responseIdentifierFor(entry, `RESPONSE_${index + 1}`))),
+  );
   const slots = interactions.map((entry, index): Qti3InlineChoiceSlot => {
     const responseIdentifier = responseIdentifierFor(entry, `RESPONSE_${index + 1}`);
     const declaration = context.responseDeclMap.get(responseIdentifier);
     const correctResponse = responseValues(declaration)[0];
+    const scores = mappingScores(declaration);
     return {
       responseIdentifier,
       shuffle: xmlBooleanAttribute(attr(entry, "shuffle")),
@@ -225,6 +256,7 @@ export function mapInlineChoiceItem(context: Qti2Context): Qti3AuthoringItem {
         contentHtml: trusted(serializeQti2ContentChildren(choice)),
         text: textOf(choice) || undefined,
         fixed: xmlBooleanAttribute(attr(choice, "fixed")),
+        ...(mapped ? { score: scores.get(attr(choice, "identifier")) } : {}),
       })),
       correctResponse: correctResponse ? normalizeIdentifier(correctResponse) : undefined,
     };
@@ -236,7 +268,7 @@ export function mapInlineChoiceItem(context: Qti2Context): Qti3AuthoringItem {
     bodyHtml: bodyWithInlineChoicePlaceholders(context.body, interactions, responseIdentifierFor),
     slots,
     maximumScore: context.maximumScore,
-    scoring: "all_or_nothing",
+    scoring: mapped ? "map_response" : "all_or_nothing",
   };
 }
 
@@ -286,13 +318,14 @@ export function mapGapMatch(interaction: XmlElement, context: Qti2Context): Qti3
     responseIdentifier,
     choices,
     targets,
-    correctResponse: pairValues(context.responseDeclMap.get(responseIdentifier)),
+    ...directedPairScoring(context.responseDeclMap.get(responseIdentifier)),
     shuffle: xmlBooleanAttribute(attr(interaction, "shuffle")),
     minAssociations: toNumber(attr(interaction, "minAssociations")),
-    maxAssociations: toNumber(attr(interaction, "maxAssociations")),
-    scoring: hasMapping(context.responseDeclMap.get(responseIdentifier))
-      ? "map_response"
-      : "match_correct",
+    // QTI 2.1 has per-choice limits but no interaction-wide limit. Omitting
+    // this in QTI 3 would incorrectly cap a restored response at one pair.
+    maxAssociations:
+      toNumber(attr(interaction, "maxAssociations")) ??
+      (context.sourceFormat === "qti21" ? 0 : undefined),
   };
 }
 

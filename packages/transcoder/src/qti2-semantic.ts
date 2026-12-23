@@ -644,6 +644,17 @@ function textualGraphicGapFallbackBody(
   return `${choices}${contextObject}<p>${content}</p>`;
 }
 
+function mappingAttributes(mapping: {
+  defaultValue: number;
+  attributes: Record<string, string>;
+}): string {
+  return attributes({
+    defaultValue: String(mapping.defaultValue),
+    lowerBound: mapping.attributes["lower-bound"],
+    upperBound: mapping.attributes["upper-bound"],
+  });
+}
+
 function serializeResponseDeclaration(declaration: QtiResponseDeclaration): string {
   const correct =
     declaration.correctResponse === null
@@ -652,15 +663,19 @@ function serializeResponseDeclaration(declaration: QtiResponseDeclaration): stri
           .map((value) => `<value>${escapeXmlText(String(value))}</value>`)
           .join("")}</correctResponse>`;
   const mapping = declaration.mapping
-    ? `<mapping defaultValue="${String(declaration.mapping.defaultValue)}">${declaration.mapping.entries
+    ? `<mapping${mappingAttributes(declaration.mapping)}>${declaration.mapping.entries
         .map(
           (entry) =>
-            `<mapEntry mapKey="${escapeXmlAttribute(entry.mapKey ?? "")}" mappedValue="${String(entry.mappedValue)}"></mapEntry>`,
+            `<mapEntry${attributes({
+              mapKey: entry.mapKey ?? "",
+              mappedValue: String(entry.mappedValue),
+              caseSensitive: entry.attributes["case-sensitive"],
+            })}></mapEntry>`,
         )
         .join("")}</mapping>`
     : "";
   const areaMapping = declaration.areaMapping
-    ? `<areaMapping defaultValue="${String(declaration.areaMapping.defaultValue)}">${declaration.areaMapping.entries
+    ? `<areaMapping${mappingAttributes(declaration.areaMapping)}>${declaration.areaMapping.entries
         .map(
           (entry) =>
             `<areaMapEntry shape="${entry.shape}" coords="${entry.coords.join(",")}" mappedValue="${String(entry.mappedValue)}"></areaMapEntry>`,

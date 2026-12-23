@@ -10,6 +10,63 @@ import { fileURLToPath } from "node:url";
 // drift, timeouts, missing tests and import failures never count as killed mutants.
 const mutants = [
   {
+    id: "unordered-grading",
+    file: "packages/core/src/processing-values.ts",
+    before: "if (ordered)",
+    after: "if (false)",
+    occurrences: 1,
+    witness: "source order response",
+  },
+  {
+    id: "lost-directed-credit",
+    file: "packages/migrator/src/qti2-interactions-basic.ts",
+    before: "score: scores.get(`${pair.sourceIdentifier} ${pair.targetIdentifier}`)",
+    after: "score: 1",
+    occurrences: 1,
+    witness: "round-trip match via",
+  },
+  {
+    id: "gap-restored-limit",
+    file: "packages/migrator/src/qti2-interactions-basic.ts",
+    before: 'context.sourceFormat === "qti21" ? 0 : undefined',
+    after: 'context.sourceFormat === "qti21" ? 1 : undefined',
+    occurrences: 1,
+    witness: "round-trip gap via qti21",
+  },
+  {
+    id: "export-text-case",
+    file: "packages/transcoder/src/qti2-semantic.ts",
+    before: 'caseSensitive: entry.attributes["case-sensitive"]',
+    after: "caseSensitive: undefined",
+    occurrences: 1,
+    witness: "round-trip text via",
+  },
+  {
+    id: "export-score-cap",
+    file: "packages/transcoder/src/qti2-semantic.ts",
+    before: 'upperBound: mapping.attributes["upper-bound"]',
+    after: "upperBound: undefined",
+    occurrences: 1,
+    witness: "preserves capped in",
+  },
+
+  {
+    id: "fractional-mapping-order",
+    file: "packages/core/src/processing-decimal.ts",
+    before: "if (!values.every(Number.isFinite))",
+    after: "if (values.length > 0)",
+    occurrences: 1,
+    witness: "fractional choice mapping survives",
+  },
+  {
+    id: "dropdown-lost-weight",
+    file: "packages/migrator/src/qti2-interactions-basic.ts",
+    before: 'score: scores.get(attr(choice, "identifier"))',
+    after: "score: 0",
+    occurrences: 1,
+    witness: "preserves fractional dropdown grades",
+  },
+  {
     id: "collection-template-answer",
     file: "packages/core/src/session.ts",
     before:
@@ -171,6 +228,9 @@ const files = [
   "packages/core/src/challenge-items.test.ts",
   "packages/core/src/test-execution-profile.test.ts",
   "packages/core/src/session-sequences.test.ts",
+  "packages/core/src/fractional-mapping.test.ts",
+  "packages/migrator/src/fractional-roundtrip.test.ts",
+  "packages/migrator/src/interaction-grades.test.ts",
   "packages/migrator/src/choice-semantic-matrix.test.ts",
   "packages/migrator/src/scoring-fidelity.test.ts",
 ];

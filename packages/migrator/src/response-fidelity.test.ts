@@ -166,12 +166,15 @@ describe("QTI 2 response migration fidelity", () => {
     ],
     [
       "directedPair",
-      '<gapMatchInteraction responseIdentifier="RESPONSE"><gapText identifier="A" matchMax="1">A</gapText><p><gap identifier="B"/></p></gapMatchInteraction>',
+      '<gapMatchInteraction responseIdentifier="RESPONSE"><gapText identifier="A" matchMax="1">A</gapText><gapText identifier="C" matchMax="1">C</gapText><p><gap identifier="B"/></p></gapMatchInteraction>',
     ],
-  ])("rejects lost %s mapping weights", (baseType, interaction) => {
+  ])("rejects unrepresentable %s mapping weights", (baseType, interaction) => {
+    // Gap-match can retain a weight on a correct pair, but the writer cannot
+    // attach an independent penalty to a distractor outside the answer key.
+    const penalty = baseType === "directedPair" ? '<mapEntry mapKey="C B" mappedValue="-1"/>' : "";
     const source = item(
       mapProcessing,
-      `<responseDeclaration identifier="RESPONSE" cardinality="multiple" baseType="${baseType}"><correctResponse><value>A B</value></correctResponse><mapping defaultValue="0"><mapEntry mapKey="A B" mappedValue="5"/></mapping></responseDeclaration>`,
+      `<responseDeclaration identifier="RESPONSE" cardinality="multiple" baseType="${baseType}"><correctResponse><value>A B</value></correctResponse><mapping defaultValue="0"><mapEntry mapKey="A B" mappedValue="5"/>${penalty}</mapping></responseDeclaration>`,
       `<itemBody>${interaction}</itemBody>`,
     );
     const result = migrateQtiItemToQti3({ xml: source });

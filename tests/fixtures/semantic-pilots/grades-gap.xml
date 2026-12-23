@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic MIT fixture for scoring and migration. -->
+<qti-assessment-item xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" identifier="grades_gap" title="Scoring gap" time-dependent="false" xml:lang="en-US">
+  <qti-response-declaration identifier="RESPONSE" cardinality="multiple" base-type="directedPair">
+    <qti-correct-response>
+      <qti-value>A X</qti-value>
+      <qti-value>B Y</qti-value>
+    </qti-correct-response>
+    <qti-mapping default-value="0">
+      <qti-map-entry map-key="A X" mapped-value="0.3"/>
+      <qti-map-entry map-key="B Y" mapped-value="0.7"/>
+    </qti-mapping>
+  </qti-response-declaration>
+  <qti-outcome-declaration identifier="SCORE" cardinality="single" base-type="float"/>
+  <qti-item-body>
+    <qti-gap-match-interaction response-identifier="RESPONSE" max-associations="2">
+      <qti-gap-text identifier="A" match-max="1">A</qti-gap-text>
+      <qti-gap-text identifier="B" match-max="1">B</qti-gap-text>
+      <p><qti-gap identifier="X"/> then <qti-gap identifier="Y"/>.</p>
+    </qti-gap-match-interaction>
+  </qti-item-body>
+  <qti-response-processing template="https://purl.imsglobal.org/spec/qti/v3p0/rptemplates/map_response"/>
+</qti-assessment-item>

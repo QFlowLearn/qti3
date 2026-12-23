@@ -1,5 +1,17 @@
 const commonVariants = [{ id: "accessibility-choice", kind: "accessibility" }];
 const qti2Variants = [
+  ...[
+    "fractional-dropdown",
+    "grades-match",
+    "grades-order",
+    "grades-gap",
+    "grades-text",
+    "grades-integer",
+    "grades-numeric",
+    "grades-slider",
+    "grades-tolerance",
+    "grades-capped",
+  ].map((id) => ({ id, kind: "semantic-pilot" })),
   ...[0, 3, 3.125].flatMap((maximumScore) =>
     [false, true].map((multiple) => ({
       id: `choice-points-${multiple ? "mapped" : "matched"}-${maximumScore}`,

@@ -1,3 +1,4 @@
+import { type Decimal, decimal, decimalUnits } from "./processing-decimal.js";
 import { parseNumericOperatorAttribute } from "./operator-attribute.js";
 import type { ProcessingVariables } from "./processing-variables.js";
 import { parseXmlBoolean } from "./parser-values.js";
@@ -104,7 +105,7 @@ export function equalWithTolerance(
   const low = decimal(lower);
   const high = decimal(upper);
   const exponent = Math.min(0, x.exponent, y.exponent, low.exponent, high.exponent);
-  const units = (value: Decimal) => value.coefficient * 10n ** BigInt(value.exponent - exponent);
+  const units = (value: Decimal) => decimalUnits(value, exponent);
   const reference = units(x);
   const difference = units(y) - reference;
   const relative = tolerance.mode === "relative";
@@ -116,21 +117,6 @@ export function equalWithTolerance(
     (tolerance.includeLower ? delta >= minimum : delta > minimum) &&
     (tolerance.includeUpper ? delta <= maximum : delta < maximum)
   );
-}
-
-interface Decimal {
-  coefficient: bigint;
-  exponent: number;
-}
-
-// Use the shortest round-tripping decimal representation of each finite operand.
-function decimal(value: number): Decimal {
-  const [mantissa, exponent] = value.toExponential().split("e");
-  const fractionDigits = mantissa!.split(".")[1]?.length ?? 0;
-  return {
-    coefficient: BigInt(mantissa!.replace(".", "")),
-    exponent: Number(exponent) - fractionDigits,
-  };
 }
 
 function resolveTolerance(raw: string, resolve: (identifier: string) => QtiValue): QtiValue {

@@ -230,6 +230,8 @@ async function variantXml(variant) {
         scoring: variant.multiple ? "map_response" : "match_correct",
         maximumScore: variant.maximumScore,
       });
+    case "semantic-pilot":
+      return readFile(join(root, "tests/fixtures/semantic-pilots", `${variant.id}.xml`), "utf8");
     case "inline-choice-points": {
       const ids = variant.multipleSlots ? ["FIRST", "SECOND"] : ["ANSWER"];
       return writeQti3AssessmentItem({

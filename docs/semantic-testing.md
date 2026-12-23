@@ -25,6 +25,25 @@ They do not establish complete QTI conformance or replace browser, schema, and e
   response identifier to RESPONSE. Grade expectations never come from the migrated answer key.
   Tests validate migrated items and preserve presentation through JSON restoration with a
   different supplied seed. Both pinned correct answers and pinned distractors are covered.
+- Fractional choice and point mappings exercise inclusive tolerance endpoints and a decimal
+  rounding tie. The same selected answers must earn the same score in different orders, both
+  before and after JSON restoration. Mapping and sum operators add finite values in common
+  decimal units and convert the total to a number once per operator.
+- The [weighted dropdown fixture](../tests/fixtures/semantic-pilots/fractional-dropdown.xml)
+  goes through QTI 2.1 and 2.2 export and reimport. The grade table covers all nine combinations
+  of A, B and unanswered across two slots. Tests resume after the first response and after scoring,
+  then score again. An unsupported lower bound must produce a diagnostic under both repair policies.
+
+The [interaction grade tables](../packages/migrator/src/interaction-grades.test.ts) check weighted
+matching and gap-match, all six permutations of a three-choice order, significant whitespace and
+case in text, integer and float responses, and a stepped slider. Each grade is checked on the
+source and after QTI 2.1 and 2.2 export and reimport. Sessions cross JSON before and after scoring,
+then rescore and clear the answer. QTI 2.1 gap-match carries per-choice limits only. On reimport,
+the interaction must still accept a completed multi-gap response.
+
+Two additional items exercise an inclusive lower and exclusive upper tolerance boundary and a
+bounded slider mapping. The QTI 2 output must retain the grading parameters. Until the authoring
+model can represent those rules, migration must report the loss and return no altered item.
 
 The existing migration scoring-fidelity suite also runs in the pilot command. It checks explicit
 source grades and refusal of unpreserved scoring programs under both normal and safe repair.
@@ -42,18 +61,24 @@ It remains part of the full release check; Node sequences make no DOM claim.
 ## Semantic mutation gate
 
 `pnpm check:semantic-mutations /tmp/semantic-mutations.json` first requires every pilot test
-in a temporary source copy to pass. It then injects nineteen curated faults, one at a time:
+in a temporary source copy to pass. It then makes the following changes one at a time.
 
-- ignore declared outcomes when choosing test execution;
-- allow mutations after adaptive completion;
-- discard restored outcomes;
-- invent the first choice as the migrated answer key;
-- discard imported shuffle;
-- discard pinned-choice attributes;
-- ignore mapping upper bounds in the partial-credit challenge;
-- retain non-adaptive outcomes between scoring invocations;
-- reset adaptive outcomes between scoring invocations;
-- retain a stale hint trigger when another action submits the item.
+- grade an ordered response as an unordered set
+- assign one point to every correct directed pair
+- limit a restored QTI 2.1 gap-match response to one pair
+- drop case sensitivity or an upper score bound during export
+- add fractional mapping values using intermediate binary rounding
+- replace mapped dropdown scores with zero
+- ignore declared outcomes when choosing test execution
+- allow mutations after adaptive completion
+- discard restored outcomes
+- invent the first choice as the migrated answer key
+- discard imported shuffle
+- discard pinned-choice attributes
+- ignore mapping upper bounds in the partial-credit challenge
+- retain non-adaptive outcomes between scoring invocations
+- reset adaptive outcomes between scoring invocations
+- retain a stale hint trigger when another action submits the item
 
 The [ten-question challenge collection](../packages/fixtures/CHALLENGES.md) adds nine faults:
 discard template answer keys, include an excluded tolerance boundary, shift ordered indexes,

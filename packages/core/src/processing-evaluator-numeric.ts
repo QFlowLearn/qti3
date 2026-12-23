@@ -1,3 +1,4 @@
+import { sumDecimals } from "./processing-decimal.js";
 import type { QtiProcessingExpression, QtiValue } from "./types.js";
 import { assertNever } from "./assert-never.js";
 import type { EvaluationContext } from "./processing-evaluator.js";
@@ -42,7 +43,7 @@ export function evaluateNumericExpression(
     case "sum": {
       if (expression.expressions.length === 0) return null;
       const values = context.numericOperands(expression.expressions, "either");
-      return values ? values.reduce((sum, value) => sum + value, 0) : null;
+      return values ? sumDecimals(values) : null;
     }
     case "product": {
       if (expression.expressions.length === 0) return null;

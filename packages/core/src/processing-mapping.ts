@@ -1,3 +1,4 @@
+import { sumDecimals } from "./processing-decimal.js";
 import {
   inferProcessingExpressionType,
   type ProcessingExpressionType,
@@ -78,11 +79,11 @@ export function scoreAreaMapping(
       ? []
       : qtiValueToStringList(response);
   const matchedAreaIndexes = new Set<number>();
-  let score = 0;
+  const credits: number[] = [];
   for (const point of points) {
     const parsed = parsePoint(point);
     if (!parsed) {
-      score += areaMapping.defaultValue;
+      credits.push(areaMapping.defaultValue);
       continue;
     }
     let matchedArea = false;
@@ -91,14 +92,14 @@ export function scoreAreaMapping(
       matchedArea = true;
       if (!matchedAreaIndexes.has(index)) {
         matchedAreaIndexes.add(index);
-        score += entry.mappedValue;
+        credits.push(entry.mappedValue);
       }
       // Authored priority applies even when this area was already counted.
       break;
     }
-    if (!matchedArea) score += areaMapping.defaultValue;
+    if (!matchedArea) credits.push(areaMapping.defaultValue);
   }
-  return clampMappedScore(score, areaMapping.attributes);
+  return clampMappedScore(sumDecimals(credits), areaMapping.attributes);
 }
 
 export function parsePoint(value: string): { x: number; y: number } | undefined {
@@ -185,7 +186,7 @@ export function scoreMapping(
       (value, index) =>
         response.findIndex((candidate) => valuesEqual(candidate, value, false, baseType)) === index,
     );
-    const score = distinct.reduce<number>((sum, value) => sum + mappedValue(String(value)), 0);
+    const score = sumDecimals(distinct.map((value) => mappedValue(String(value))));
     return clampMappedScore(score, mapping.attributes);
   }
   const score =
