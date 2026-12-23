@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.15.0 - 2026-12-23
+
+### Added
+
+- Use `sumQtiPoints` from `@longsightgroup/qti3-core` to add fractional point values
+  with the same decimal arithmetic as the scoring engine.
+- Portable custom interactions can save and restore their own state independently of
+  the answer submitted for scoring.
+
+### Changed
+
+- Restoration and trusted scoring reject corrupt attempt snapshots. Package imports
+  verify ZIP checksums.
+- Legacy exports report rebuilt composite scores. Moodle imports preserve weighted
+  grades and reject ambiguous point scales.
+
+### Fixed
+
+- Preserve fractional totals across branching, suspension and replay. Decimal grading
+  boundaries and statistical calculations now retain precision during response processing.
+- Preserve answer keys, partial credit and penalties when converting weighted choices
+  and composite items. Keep assets with their owning resources through migration and export.
+- Restore elapsed time, adaptive guidance and generated feedback across saves. Clear
+  stale guidance when rescoring fails.
+- Correct circle and polygon grading, overlapping hotspot priority and graphical placement
+  in scaled and right-to-left layouts.
+- Keep keyboard focus on association controls after removing a pair and give inline
+  response fields distinct accessible names.
+
 ## 0.14.0 - 2026-12-21
 
 ### Added

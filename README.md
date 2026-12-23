@@ -11,6 +11,9 @@ older QTI content. The core engine and CLI have zero third-party runtime depende
 
 <a href="https://qflowlearn.github.io/qti3/"><img src="docs/images/player-preview.png" alt="The qti3 player showing a multiple-choice item and its score" width="560"></a>
 
+[Version 0.15.0](CHANGELOG.md#0150---2026-12-23) improves fractional grading, restores
+adaptive feedback across saves and preserves weighted grades when converting older items.
+
 ## Start with a working item
 
 In a browser app bundled with Vite or similar tooling, install the player and public synthetic fixtures:
@@ -76,7 +79,7 @@ Product-specific authoring and delivery remain outside this repository.
 ### Player gallery
 
 [Try the matching example](https://qflowlearn.github.io/qti3/gallery.html#match)
-to explore the [0.14.0 changes](CHANGELOG.md#0140---2026-12-21). Choose **Answered** to
+in the gallery. Choose **Answered** to
 load four pairs, then select an observation. Each conflicting interpretation shows
 which observation would lose its match and how many pairs would remain. Start with
 an interpretation instead to see the shared warning above the observations.
