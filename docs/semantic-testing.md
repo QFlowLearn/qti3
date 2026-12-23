@@ -55,6 +55,11 @@ They do not establish complete QTI conformance or replace browser, schema, and e
   Server turns refresh from JSON and must print the original numbers and only current feedback.
   [Chromium](../tests/browser/player-feedback.spec.ts) reloads both variants after the hint
   and after completion, checking the accessible input, visible guidance and saved grade.
+- [Adaptive routes](../tests/fixtures/semantic-pilots/adaptive-route.xml) cross two generated
+  keys with both choice orders. [Chromium](../tests/browser/player-feedback.spec.ts) sends the
+  player's selected identifier to the trusted turn processor. A refresh with a different
+  presentation seed must retain the order, selection and attempt count. Releasing feedback
+  reveals both the retry message and the route-specific hint. Solving clears both.
 - [Generated feedback](../packages/core/src/feedback-template.test.ts) follows two seeded
   variants through fresh, edited, scored, cleared and completed states with and without
   suspension. JSON restores supply the opposite seed. The prompt, key, effective guidance,
@@ -245,9 +250,8 @@ found, even if generation also detects it.
 
 ## Next boundaries
 
-The bounded pilots deliberately do not model all session behavior. Further adaptive cases
-could combine generated variants with shuffled choices and multiple simultaneous feedback
-messages. Further migration cases could cover additional vendor-specific point scales. Register new precise spec claims
+The bounded pilots deliberately do not model all session behavior. Further migration
+cases could cover additional vendor-specific point scales. Register new precise spec claims
 in the existing conformance ledger rather than creating a second support catalog. Review expected behavior
 separately from implementation changes; automated generation cannot establish that its oracle
 is correct.

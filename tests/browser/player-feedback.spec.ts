@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import {
+  createItemSession,
   parseQtiXml,
   processQtiAdaptiveItemTurn,
   validateAssessmentItem,
@@ -734,4 +735,95 @@ for (const [seed, replacement, start, next, answer] of [
     await expect(field).toHaveValue(answer);
     await expect(field).toBeDisabled();
   });
+}
+
+const adaptiveRoute = readFileSync(
+  new URL("../fixtures/semantic-pilots/adaptive-route.xml", import.meta.url),
+  "utf8",
+);
+
+for (const [randomSeed, key, prompt, hint] of [
+  ["a", "SOUTH", "Find the valley.", "Go downhill."],
+  ["b", "NORTH", "Find the ridge.", "Go uphill."],
+] as const) {
+  for (const [presentationSeed, replacement, first, second] of [
+    ["a", "d", "SOUTH", "NORTH"],
+    ["d", "a", "NORTH", "SOUTH"],
+  ] as const) {
+    test(`adaptive ${key} route restores ${first} first and releases both retry messages`, async ({
+      page,
+    }) => {
+      const { document } = parseQtiXml(adaptiveRoute);
+      if (!document) throw new Error("Missing route");
+      expect(validateAssessmentItem(document).diagnostics).toEqual([]);
+      const session = createItemSession(document, undefined, { randomSeed, presentationSeed });
+      const labels = { NORTH: "North to the ridge", SOUTH: "South to the valley" };
+      await page.goto("/");
+      const player = page.locator("qti-assessment-item-player");
+      let turn = processQtiAdaptiveItemTurn({
+        itemXml: adaptiveRoute,
+        priorState: session.serialize(),
+      });
+      async function load(release: "released" | "withheld" = "released") {
+        expect(turn.diagnostics).toEqual([]);
+        if (!turn.candidateSafeXml || !turn.state) throw new Error("Missing candidate view");
+        await player.evaluate(
+          async (element, input) => {
+            await element.loadXml(input.xml, {
+              feedbackRelease: input.release,
+              sessionOptions: { presentationSeed: input.replacement },
+            });
+            element.restore(input.state);
+          },
+          { xml: turn.candidateSafeXml, state: turn.state, release, replacement },
+        );
+        await expect(player.getByText(prompt)).toBeVisible();
+        const choices = player.getByRole("radio");
+        await expect(choices.nth(0)).toHaveAccessibleName(`A. ${labels[first]}`);
+        await expect(choices.nth(1)).toHaveAccessibleName(`B. ${labels[second]}`);
+      }
+      async function choose(path: keyof typeof labels) {
+        await player.getByRole("radio", { name: labels[path] }).check();
+        const response = await player.evaluate((element) => element.serialize()?.responses.PATH);
+        expect(response).toBe(path);
+        if (typeof response !== "string") throw new Error("Missing path");
+        turn = processQtiAdaptiveItemTurn({
+          itemXml: adaptiveRoute,
+          priorState: JSON.parse(JSON.stringify(turn.state)),
+          trustedResponses: { PATH: response },
+        });
+      }
+      const wrong = key === "NORTH" ? "SOUTH" : "NORTH";
+      const retry = player.getByText("Try another trail.");
+      const guidance = player.getByText(hint);
+      await load();
+      await choose(wrong);
+      expect(turn.score).toBe(0);
+      expect(turn.candidateSafeXml).not.toContain(key === "NORTH" ? "Go downhill." : "Go uphill.");
+      expect(turn.candidateSafeXml).not.toContain("Destination reached.");
+      await load("withheld");
+      await expect(retry).toHaveCount(0);
+      await expect(guidance).toHaveCount(0);
+      turn = processQtiAdaptiveItemTurn({
+        itemXml: adaptiveRoute,
+        priorState: JSON.parse(JSON.stringify(turn.state)),
+      });
+      expect(turn.state?.builtInVariables?.numAttempts).toBe(1);
+      await load();
+      await expect(player.getByRole("radio", { name: labels[wrong] })).toBeChecked();
+      await expect(retry).toBeVisible();
+      await expect(guidance).toBeVisible();
+      await choose(key);
+      expect(turn.score).toBe(1);
+      expect(turn.state).toMatchObject({
+        status: "completed",
+        builtInVariables: { numAttempts: 2 },
+      });
+      await load();
+      await expect(player.getByRole("radio", { name: labels[key] })).toBeChecked();
+      await expect(retry).toHaveCount(0);
+      await expect(guidance).toHaveCount(0);
+      await expect(player.getByText("Destination reached.")).toBeVisible();
+    });
+  }
 }
