@@ -43,6 +43,16 @@ values, pair direction and overlapping areas. They use explicit expected scores.
 gate validates the positive XML separately. These checks leave other processing operators,
 geometry edge cases and combinations with adaptive processing for later review.
 
+## Nested processing and statistics
+
+The [advanced processing tests](../packages/core/src/advanced-processing.test.ts) cover
+the three missing-observation examples from §2.11.3.1, numeric containers under
+§2.11.3.44 and §8.36, and a grading program that combines a mean, subtraction,
+absolute value, decimal rounding and two interpolation lookups. The program checks
+both sides of a scoring threshold and the default for missing input. These examples
+do not establish equivalence for arbitrary expressions or require a particular
+internal number representation.
+
 ## Inspect and reproduce
 
 After `pnpm build`, run:

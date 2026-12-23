@@ -93,10 +93,19 @@ They do not establish complete QTI conformance or replace browser, schema, and e
   maxima, including zero-point items, fractional marks, deductions, and rounded weights.
   Each exchange checks QTI 2.1 and 2.2 with both repair policies. Moodle expectations
   follow [the multiple-answer grader](https://github.com/moodle/moodle/blob/MOODLE_405_STABLE/question/type/multichoice/question.php#L486-L495).
+- [Advanced response processing](../packages/core/src/advanced-processing.test.ts)
+  grades estimates of the mean of 0.1 and 0.7. Absolute errors of 0.05 round to 0.1,
+  so 0.35 and 0.45 both earn one point. Nearby answers, a cleared response, inclusive
+  score thresholds and exclusive band thresholds are checked through serialized rules,
+  JSON restoration and server scoring. Additional cases cover undefined math results,
+  significant figures, three-valued logic and sample versus population statistics.
 - Fractional choice and point mappings exercise inclusive tolerance endpoints and a decimal
   rounding tie. The same selected answers must earn the same score in different orders, both
-  before and after JSON restoration. Mapping and sum operators add finite values in common
-  decimal units and convert the total to a number once per operator.
+  before and after JSON restoration. Mapping, sum and subtraction use common decimal units.
+  Statistics accumulate sums and sums of squares in integer units before division.
+  Standard deviation scales the variance before taking the square root to avoid losing
+  representable results to intermediate overflow or underflow. These are engine choices
+  for decimal inputs. QTI float results still have finite precision.
 - The [weighted dropdown fixture](../tests/fixtures/semantic-pilots/fractional-dropdown.xml)
   goes through QTI 2.1 and 2.2 export and reimport. The grade table covers all nine combinations
   of A, B and unanswered across two slots. Tests resume after the first response and after scoring,
@@ -131,6 +140,7 @@ It remains part of the full release check; Node sequences make no DOM claim.
 `pnpm check:semantic-mutations /tmp/semantic-mutations.json` first requires every pilot test
 in a temporary source copy to pass. It then makes the following changes one at a time.
 
+- use binary subtraction or binary accumulation of the mean before rounding an error
 - omit the scoring loss warning for exactly two automatically scored interactions
 - omit generated values when materializing adaptive prompts and hints
 - allow unlimited associations in a single response, accept incompatible mapping types,

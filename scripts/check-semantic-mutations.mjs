@@ -10,6 +10,22 @@ import { fileURLToPath } from "node:url";
 // drift, timeouts, missing tests and import failures never count as killed mutants.
 const mutants = [
   {
+    id: "binary-subtraction-before-rounding",
+    file: "packages/core/src/processing-evaluator-numeric.ts",
+    before: "sumDecimals([values[0]!, -values[1]!])",
+    after: "values[0]! - values[1]!",
+    occurrences: 1,
+    witness: "[ASI-ESTIMATE]",
+  },
+  {
+    id: "binary-mean-before-grading",
+    file: "packages/core/src/processing-operators.ts",
+    before: 'return decimalStatistics(values, "mean");',
+    after: "return values.reduce((sum, value) => sum + value, 0) / values.length;",
+    occurrences: 1,
+    witness: "[ASI-ESTIMATE]",
+  },
+  {
     id: "omit-two-response-scoring-loss",
     file: "packages/transcoder/src/qti12/index.ts",
     before: 'responses.filter((response) => response.scoring === "automatic").length > 1',
@@ -457,8 +473,8 @@ const mutants = [
   {
     id: "collection-sample-variance",
     file: "packages/core/src/processing-operators.ts",
-    before: "return meanWithDivisor(squareDiffs, values.length - 1);",
-    after: "return meanWithDivisor(squareDiffs, values.length);",
+    before: 'return decimalStatistics(values, "variance", true);',
+    after: 'return decimalStatistics(values, "variance");',
     occurrences: 1,
     witness: "challenge collection: challenge-weather-statistics:",
   },
@@ -557,6 +573,7 @@ const files = [
   "packages/core/src/challenge-items.test.ts",
   "packages/core/src/compound-adaptive.test.ts",
   "packages/core/src/generated-adaptive.test.ts",
+  "packages/core/src/advanced-processing.test.ts",
   "packages/core/src/test-execution-profile.test.ts",
   "packages/core/src/assessment-routes.test.ts",
   "packages/core/src/response-domains.test.ts",

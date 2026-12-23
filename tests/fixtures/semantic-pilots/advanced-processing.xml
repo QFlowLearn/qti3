@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic MIT-licensed item. Grade by absolute error rounded to the nearest tenth. -->
+<qti-assessment-item xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" identifier="estimate" title="Estimate the average" time-dependent="false">
+  <qti-response-declaration identifier="ESTIMATE" cardinality="single" base-type="float"/>
+  <qti-outcome-declaration identifier="ERROR" cardinality="single" base-type="float"/>
+  <qti-outcome-declaration identifier="SCORE" cardinality="single" base-type="float">
+    <qti-interpolation-table default-value="0">
+      <qti-interpolation-table-entry source-value="0.2" target-value="0"/>
+      <qti-interpolation-table-entry source-value="0.1" target-value="1"/>
+      <qti-interpolation-table-entry source-value="0" target-value="2"/>
+    </qti-interpolation-table>
+  </qti-outcome-declaration>
+  <qti-outcome-declaration identifier="BAND" cardinality="single" base-type="identifier">
+    <qti-interpolation-table default-value="RETRY">
+      <qti-interpolation-table-entry source-value="1" include-boundary="false" target-value="FULL"/>
+      <qti-interpolation-table-entry source-value="0" include-boundary="false" target-value="CLOSE"/>
+    </qti-interpolation-table>
+  </qti-outcome-declaration>
+  <qti-item-body>
+    <p>Estimate the mean of 0.1 and 0.7. <qti-text-entry-interaction response-identifier="ESTIMATE"/></p>
+  </qti-item-body>
+  <qti-response-processing>
+    <qti-set-outcome-value identifier="ERROR">
+      <qti-round-to rounding-mode="decimalPlaces" figures="1">
+        <qti-math-operator name="abs">
+          <qti-subtract>
+            <qti-variable identifier="ESTIMATE"/>
+            <qti-stats-operator name="mean">
+              <qti-ordered>
+                <qti-base-value base-type="float">0.1</qti-base-value>
+                <qti-base-value base-type="float">0.7</qti-base-value>
+              </qti-ordered>
+            </qti-stats-operator>
+          </qti-subtract>
+        </qti-math-operator>
+      </qti-round-to>
+    </qti-set-outcome-value>
+    <qti-lookup-outcome-value identifier="SCORE"><qti-variable identifier="ERROR"/></qti-lookup-outcome-value>
+    <qti-lookup-outcome-value identifier="BAND"><qti-round><qti-variable identifier="SCORE"/></qti-round></qti-lookup-outcome-value>
+  </qti-response-processing>
+</qti-assessment-item>

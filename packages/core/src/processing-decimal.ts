@@ -36,3 +36,47 @@ export function sumDecimals(values: readonly number[]): number {
   }
   return Number(`${coefficient}e${exponent}`);
 }
+
+/** Accumulate moments in common decimal units. Rounding a mean before subtracting
+ * it from each observation can change a grade even for a two-value container. */
+export function decimalStatistics(
+  values: readonly number[],
+  operation: "mean" | "variance" | "sd",
+  sample = false,
+): number {
+  let exponent = 0;
+  let sum = 0n;
+  let squares = 0n;
+  for (const value of values) {
+    if (value === 0) continue;
+    const term = decimal(value);
+    if (term.exponent < exponent) {
+      const scale = 10n ** BigInt(exponent - term.exponent);
+      sum *= scale;
+      squares *= scale * scale;
+      exponent = term.exponent;
+    }
+    const units = decimalUnits(term, exponent);
+    sum += units;
+    if (operation !== "mean") squares += units * units;
+  }
+  const count = BigInt(values.length);
+  if (operation === "mean") return decimalQuotient(sum, count, exponent);
+  // n * sum(x²) - sum(x)² is exact here, including for large common offsets.
+  const numerator = count * squares - sum * sum;
+  const denominator = count * (sample ? count - 1n : count);
+  if (operation === "variance") return decimalQuotient(numerator, denominator, 2 * exponent);
+  if (numerator === 0n) return 0;
+  // Scale before taking the root. The variance can overflow or underflow
+  // even when the standard deviation is representable.
+  const shift = Math.floor((numerator.toString().length - denominator.toString().length) / 2);
+  const root = Math.sqrt(decimalQuotient(numerator, denominator, -2 * shift));
+  return Number(`${root}e${exponent + shift}`);
+}
+
+function decimalQuotient(numerator: bigint, denominator: bigint, exponent: number): number {
+  // At most 20 digits in the squared array length. Keep at least 20 significant
+  // digits even for a unit numerator before converting the quotient to a float.
+  const scaled = (numerator * 10n ** 40n) / denominator;
+  return Number(`${scaled}e${exponent - 40}`);
+}

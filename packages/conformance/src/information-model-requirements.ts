@@ -3,6 +3,58 @@ import type { QtiInformationModelRequirement } from "./information-model.js";
 /** Reviewed boundary-specific claims and explicit audit backlog; never inferred from element support. */
 export const qtiInformationModelRequirements = [
   {
+    id: "any-n-missing-observation",
+    sections: ["2.11.3.1"],
+    elements: ["qti-any-n"],
+    boundary: "process",
+    disposition: "implemented",
+    rule: "With a three-of-four threshold and one NULL operand, two true operands leave the result unknown, one is insufficient and three suffice.",
+    limitation: "The three examples in the information model with literal bounds and one NULL.",
+    evidence: [
+      { path: "packages/core/src/advanced-processing.test.ts", marker: "[ASI-ANY-N]", cases: 3 },
+    ],
+  },
+  {
+    id: "estimate-grading",
+    sections: ["2.11.3.31", "2.11.3.39", "2.11.3.43", "2.11.3.44", "5.87"],
+    elements: [
+      "qti-subtract",
+      "qti-math-operator",
+      "qti-round-to",
+      "qti-stats-operator",
+      "qti-lookup-outcome-value",
+    ],
+    boundary: "process",
+    disposition: "implemented",
+    rule: "An absolute error rounded to one decimal place selects the matching interpolation band. A missing estimate propagates NULL to the lookup default.",
+    limitation:
+      "One nested mean and absolute-error program with inclusive and exclusive thresholds. Decimal accumulation is an engine precision policy.",
+    evidence: [
+      {
+        path: "packages/core/src/advanced-processing.test.ts",
+        marker: "[ASI-ESTIMATE]",
+        cases: 10,
+      },
+    ],
+  },
+  {
+    id: "numeric-container-statistics",
+    sections: ["2.11.3.44", "8.36"],
+    elements: ["qti-stats-operator"],
+    boundary: "process",
+    disposition: "implemented",
+    rule: "Statistics on multiple numeric values preserve the arithmetic mean and distinguish sample and population variance and standard deviation.",
+    limitation:
+      "Finite decimal inputs with at least two observations. Extreme magnitudes exercise representable results only.",
+    evidence: [
+      {
+        path: "packages/core/src/advanced-processing.test.ts",
+        marker: "[ASI-STATISTICS]",
+        cases: 13,
+      },
+    ],
+  },
+  {
     id: "pair-shape",
     sections: ["5.8", "5.59", "5.89", "5.115.2", "5.115.3"],
     elements: [

@@ -1,3 +1,4 @@
+import { decimalStatistics } from "./processing-decimal.js";
 import type { QtiValue } from "./types.js";
 
 export const MATH_OPERATOR_NAMES = [
@@ -191,32 +192,21 @@ export function statsOperatorValue(name: string, values: number[]): QtiValue {
   // QTI 3.0.1 defines the input as a numeric container but does not define empty-container
   // results, so this implementation conservatively returns NULL.
   // https://www.imsglobal.org/sites/default/files/spec/qti/v3/info/index.html#OpStatsOp
-  if (values.length === 0) return null;
-  const meanValue = mean(values);
-  const squareDiffs = values.map((value) => (value - meanValue) ** 2);
+  if (values.length === 0 || (name !== "mean" && values.length < 2)) return null;
   switch (name) {
     case "mean":
-      return meanValue;
+      return decimalStatistics(values, "mean");
     case "sampleVariance":
-      return meanWithDivisor(squareDiffs, values.length - 1);
+      return decimalStatistics(values, "variance", true);
     case "sampleSD":
-      return Math.sqrt(meanWithDivisor(squareDiffs, values.length - 1));
+      return decimalStatistics(values, "sd", true);
     case "popVariance":
-      return mean(squareDiffs);
+      return decimalStatistics(values, "variance");
     case "popSD":
-      return Math.sqrt(mean(squareDiffs));
+      return decimalStatistics(values, "sd");
     default:
       return null;
   }
-}
-
-function mean(values: number[]): number {
-  return meanWithDivisor(values, values.length);
-}
-
-function meanWithDivisor(values: number[], divisor: number): number {
-  if (values.length === 0) return 0;
-  return values.reduce((sum, value) => sum + value, 0) / divisor;
 }
 
 function finiteOrNull(value: number): QtiValue {

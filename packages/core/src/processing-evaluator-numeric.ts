@@ -58,7 +58,7 @@ export function evaluateNumericExpression(
     }
     case "subtract": {
       const values = context.numericOperands([expression.left, expression.right]);
-      return values && values.length === 2 ? values[0]! - values[1]! : null;
+      return values && values.length === 2 ? sumDecimals([values[0]!, -values[1]!]) : null;
     }
     case "divide": {
       const values = context.numericOperands([expression.left, expression.right]);
