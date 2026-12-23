@@ -201,6 +201,7 @@ function convertQuestion(
     const units = field(question, "units");
     const hasUnits =
       units !== undefined && childElements(units).some((node) => localName(node) === "unit");
+    let fullCreditKey: string | undefined;
     const response: Qti3TextEntryResponse = {
       responseIdentifier: "RESPONSE",
       baseType: numerical ? "float" : "string",
@@ -229,16 +230,20 @@ function convertQuestion(
             code: "LMS_SCORING_REVIEW",
             message: "Source short-answer wildcard matching requires conversion support.",
           });
+        const key = value.replace(/\\\*/g, "*");
+        // A zero-point item still has an answer key even though all mapped scores tie.
+        if (credit === 1) fullCreditKey ??= key;
         return {
-          value: value.replace(/\\\*/g, "*"),
-          score: credit * points,
+          value: key,
+          score: scaledPoints(points, credit),
           caseSensitive: numerical || ["1", "true"].includes(fieldText(question, "usecase")),
         };
       }),
     };
     return textEntry(
       { ...base, bodyHtml: `${base.bodyHtml}<p>${textMarker({ id: "RESPONSE" })}</p>` },
-      [response],
+      [{ ...response, correctResponse: fullCreditKey }],
+      points,
     );
   }
   if (type === "essay") {

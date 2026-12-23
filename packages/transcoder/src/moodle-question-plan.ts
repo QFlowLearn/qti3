@@ -12,6 +12,7 @@ import {
   pairSides,
   values,
 } from "./qti12/shared.js";
+import { textEntryScoreWarnings } from "./text-entry-score-policy.js";
 import type { NormalizedQti3Item } from "./source.js";
 import type { QtiTranscodeDiagnostic, QtiTranscodeScoringDisposition } from "./types.js";
 
@@ -108,7 +109,10 @@ export function planMoodleItem(
       emitted: mapped.emitted,
       scoring: mapped.scoring,
       fallback: mapped.fallback,
-      diagnostics: mapped.diagnostics,
+      diagnostics:
+        mapped.scoring === "automatic"
+          ? [...mapped.diagnostics, ...textEntryScoreWarnings(source, interaction, "moodle.xml")]
+          : mapped.diagnostics,
     };
   });
   return {

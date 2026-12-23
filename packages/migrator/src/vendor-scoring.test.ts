@@ -398,3 +398,151 @@ it.each([
     }),
   );
 });
+
+function moodleEntry(type: string, full: string, partial: string, tolerance = "0") {
+  const range = type === "numerical" ? `<tolerance>${tolerance}</tolerance>` : "";
+  return `<quiz><question type="${type}"><name><text>Result</text></name>
+ <questiontext format="html"><text>Enter the result</text></questiontext>
+ <defaultgrade>0.1</defaultgrade>${type === "shortanswer" ? "<usecase>0</usecase>" : ""}
+ <answer fraction="70"><text>${partial}</text>${range}</answer>
+ <answer fraction="100"><text>${full}</text>${range}</answer></question></quiz>`;
+}
+
+it.each<[string, string, string, Grade[]]>([
+  [
+    "shortanswer",
+    "NaCl",
+    "Salt",
+    [
+      ["nacl", 0.1],
+      ["SALT", 0.07],
+      ["water", 0],
+      [null, 0],
+    ],
+  ],
+  [
+    "numerical",
+    "0",
+    "-2.5",
+    [
+      [0, 0.1],
+      [-2.5, 0.07],
+      [-2.4999, 0],
+      [null, 0],
+    ],
+  ],
+])(
+  "retains Moodle %s maximum and decimal partial credit through QTI exchange",
+  (type, full, partial, grades) => {
+    const item = migrateMoodleXmlToQti3({ xml: moodleEntry(type, full, partial) }).items[0];
+    expect(item.diagnostics).toEqual([]);
+    checkExchange(item.xml, 0.1, grades);
+  },
+);
+
+const canvasText = `<questestinterop><item ident="TEXT" title="Result"><itemmetadata><qtimetadata>
+ <qtimetadatafield><fieldlabel>question_type</fieldlabel><fieldentry>short_answer_question</fieldentry></qtimetadatafield>
+ <qtimetadatafield><fieldlabel>points_possible</fieldlabel><fieldentry>0.25</fieldentry></qtimetadatafield>
+ </qtimetadata></itemmetadata><presentation><material><mattext>Enter the result</mattext></material>
+ <response_str ident="RESPONSE" rcardinality="Single"><render_fib fibtype="String" rows="1"/></response_str></presentation>
+ <resprocessing><outcomes><decvar varname="SCORE" vartype="Decimal" minvalue="0" maxvalue="100"/></outcomes>
+ <respcondition continue="No"><conditionvar><varequal respident="RESPONSE" case="Yes">NaCl</varequal></conditionvar>
+ <setvar action="Set" varname="SCORE">100</setvar></respcondition></resprocessing></item></questestinterop>`;
+
+it("preserves fractional Canvas short-answer points through both quiz profiles", async () => {
+  const grades: Grade[] = [
+    ["NaCl", 0.25],
+    ["nacl", 0],
+    ["salt", 0],
+    [null, 0],
+  ];
+  for (const repairPolicy of ["none", "safe"] as const) {
+    const item = (await migrateQtiToQti3({ xml: canvasText }, { repairPolicy })).items[0];
+    if (!item.xml) throw new Error(JSON.stringify(item.diagnostics));
+    checkGrades(item.xml, 0.25, grades);
+    for (const profile of ["canvas-classic-quizzes@1", "canvas-new-quizzes@1"] as const) {
+      const out = transcodeQti3Item({ kind: "xml", xml: item.xml }, { profile });
+      if (!out.ok) throw new Error(JSON.stringify(out.diagnostics));
+      const restored = (await migrateQtiToQti3({ xml: out.xml }, { repairPolicy })).items[0];
+      if (!restored.xml) throw new Error(JSON.stringify(restored.diagnostics));
+      checkGrades(restored.xml, 0.25, grades);
+    }
+  }
+});
+
+it.each(["canvas-classic-quizzes@1", "canvas-new-quizzes@1", "moodle-xml@1"] as const)(
+  "discloses lost alternate marks in %s and checks the exported grades",
+  async (profile) => {
+    const source = migrateMoodleXmlToQti3({ xml: moodleEntry("shortanswer", "NaCl", "Salt") })
+      .items[0];
+    if (!source.xml) throw new Error(JSON.stringify(source.diagnostics));
+    const out = transcodeQti3Item({ kind: "xml", xml: source.xml }, { profile });
+    if (!out.ok) throw new Error(JSON.stringify(out.diagnostics));
+    const item =
+      profile === "moodle-xml@1"
+        ? migrateMoodleXmlToQti3({ xml: out.xml }).items[0]
+        : (await migrateQtiToQti3({ xml: out.xml })).items[0];
+    if (!item.xml) throw new Error(JSON.stringify(item.diagnostics));
+    checkGrades(item.xml, 0.1, [
+      ["NaCl", 0.1],
+      ["nacl", 0],
+      ["Salt", 0],
+    ]);
+    expect(out.diagnostics).toContainEqual(
+      expect.objectContaining({
+        severity: "warning",
+        code:
+          profile === "moodle-xml@1"
+            ? "profile.moodle.xml.scoring.text_entry_rebuilt"
+            : "profile.canvas.scoring.text_entry_rebuilt",
+      }),
+    );
+  },
+);
+
+it.each([
+  ["partial percentage", canvasText.replace(">100</setvar>", ">70</setvar>")],
+  ["numeric comparison", canvasText.replace('fibtype="String"', 'fibtype="Decimal"')],
+  ["foreign response", canvasText.replace('respident="RESPONSE"', 'respident="OTHER"')],
+  ["missing text", canvasText.replace(">NaCl<", "><")],
+])("rejects a Canvas short answer with %s", async (_, xml) => {
+  for (const repairPolicy of ["none", "safe"] as const) {
+    const item = (await migrateQtiToQti3({ xml }, { repairPolicy })).items[0];
+    expect(item.xml).toBeUndefined();
+    expect(item.diagnostics).toContainEqual(
+      expect.objectContaining({ severity: "error", code: "qti12_response_processing_unsupported" }),
+    );
+  }
+});
+
+it("refuses to reduce a Moodle tolerance range to a single exact value", () => {
+  for (const repairPolicy of ["none", "safe"] as const) {
+    const item = migrateMoodleXmlToQti3(
+      { xml: moodleEntry("numerical", "0", "-2.5", "0.01") },
+      { repairPolicy },
+    ).items[0];
+    expect(item.xml).toBeUndefined();
+    expect(item.diagnostics).toContainEqual(
+      expect.objectContaining({ severity: "error", code: "lms_scoring_not_preserved" }),
+    );
+  }
+});
+
+it.each(["Canvas", "Moodle"])(
+  "retains the %s short-answer key when all awards are zero",
+  async (platform) => {
+    const item =
+      platform === "Canvas"
+        ? (await migrateQtiToQti3({ xml: canvasText.replace(">0.25<", ">0<") })).items[0]
+        : migrateMoodleXmlToQti3({
+            xml: moodleEntry("shortanswer", "NaCl", "Salt").replace(">0.1<", ">0<"),
+          }).items[0];
+    if (!item.xml) throw new Error(JSON.stringify(item.diagnostics));
+    expect(validQtiDocument(item.xml).item.responseDeclarations[0].correctResponse).toBe("NaCl");
+    checkGrades(item.xml, 0, [
+      ["NaCl", 0],
+      ["Salt", 0],
+      [null, 0],
+    ]);
+  },
+);

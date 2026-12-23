@@ -5,6 +5,7 @@ import type { Qti12InteractionPolicy } from "../profiles.js";
 import { serializeCanvasItemMetadata } from "../qti12-canvas.js";
 import { serializeLiteralHtmlText, serializeRichContentBody } from "../rich-content-html.js";
 import type { NormalizedQti3Item } from "../source.js";
+import { textEntryScoreWarnings } from "../text-entry-score-policy.js";
 import type { QtiTranscodeDiagnostic } from "../types.js";
 import { escapeXmlAttribute, escapeXmlText } from "../xml.js";
 import {
@@ -58,6 +59,9 @@ export function writeQti12Item(
     processingXml: response.processingXml,
     diagnostics: [
       ...response.diagnostics,
+      ...(isCanvasQti12Dialect(dialect) && response.scoring === "automatic"
+        ? textEntryScoreWarnings(source, source.item.interactions[index], "canvas")
+        : []),
       ...(compositeWarning && response.scoring === "automatic" ? [compositeWarning] : []),
       ...choiceScoreReconstructionWarnings({
         item: source.item,

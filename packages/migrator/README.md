@@ -165,6 +165,11 @@ both repair policies.
 Duplicate point fields and unrecognized automatic grading scales block conversion.
 Canvas matching conditions that add 50 points per pair remain unsupported.
 
+Canvas `short_answer_question` accepts a single one-row string response with
+one equality check awarding 100% of `points_possible`. The key and its case
+policy survive import, including on zero-point questions. Partial percentages,
+numeric comparisons and multiple scoring conditions require review.
+
 String correct responses and text-entry mapping keys preserve significant whitespace.
 
 QTI 2 migration rejects template declarations or template processing with
@@ -231,6 +236,11 @@ text drag gaps. Cloze weights, alternate-answer grades, case sensitivity, shuffl
 aliases, matching partial credit, repeated drag targets, and source point scales
 are retained. Matching/gap pairs use explicit writer mapping weights; omitted
 pair weights in existing writer callers still mean one point.
+
+Moodle XML short answers and exact numerical answers retain `defaultgrade`
+as `MAXSCORE`. Each fraction scales the mark using decimal arithmetic. A full-credit
+answer supplies the key even when the mark is zero. Numerical tolerances other
+than zero and unit rules block conversion.
 
 Moodle XML single-answer multichoice questions can award partial credit.
 Exactly one answer must earn 100%. Other answers can earn from zero up to

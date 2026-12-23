@@ -66,6 +66,12 @@ remains available and the item and package reports record
 Check the destination weights, maximum and any bonus requiring multiple answers
 before assigning the item. Prefer the original QTI 3 item when those rules matter.
 
+Canvas and Moodle short-answer exports rebuild automatic grading from a
+case-sensitive text key. Check `profile.canvas.scoring.text_entry_rebuilt` or
+`profile.moodle.xml.scoring.text_entry_rebuilt` for mappings that can lose
+alternate answers, partial credit, case handling or numeric comparisons.
+Review those rules in the destination before delivery.
+
 ## Native choice scoring
 
 QTI 1.2 and Canvas reconstruct choice scoring as all-or-nothing; standard QTI 1.2

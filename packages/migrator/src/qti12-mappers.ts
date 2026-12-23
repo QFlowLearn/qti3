@@ -228,6 +228,7 @@ export function mapQti12TextEntry(
   caseSensitive: ReadonlyMap<string, boolean>,
   options: ResolvedQtiMigrationOptions,
   path: string,
+  maximumScore?: number,
 ): Qti12MapperResult {
   const sourceResponseIdentifier = normalizeIdentifier(attr(response, "ident"), "RESPONSE");
   const { source, target: responseIdentifier } = qti12ResponseIdentifiers(sourceResponseIdentifier);
@@ -263,6 +264,7 @@ export function mapQti12TextEntry(
   return {
     authoringItem: {
       interactionType: "textEntry",
+      maximumScore,
       identifier,
       title,
       bodyHtml: qti3TrustedXmlFragment(
@@ -271,10 +273,11 @@ export function mapQti12TextEntry(
       responses: [
         {
           responseIdentifier,
+          correctResponse: maximumScore === undefined ? undefined : values[0],
           answers: values.length
             ? values.map((value) => ({
                 value,
-                score: 1,
+                score: maximumScore ?? 1,
                 caseSensitive: caseSensitive.get(source) ?? true,
               }))
             : [{ value: "", score: 1, caseSensitive: caseSensitive.get(source) ?? true }],

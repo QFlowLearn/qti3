@@ -110,7 +110,12 @@ They do not establish complete QTI conformance or replace browser, schema, and e
   The Canvas cases exercise numeric IDs, true/false keys and every subset of a
   three-choice exact-set question through both Canvas profiles. A weighted source
   checks the downgrade warning and the grades actually encoded by the export.
-  These checks exercise XML exchange, not a live Canvas installation.
+  Canvas short answers exercise a single full-credit text key with a fractional
+  maximum. Both platforms retain the key on zero-point questions. Moodle short
+  answers and exact numeric entries carry a 0.07 partial award on a 0.1-point item
+  through QTI 2.1 and 2.2. Native short-answer exports check the warning and the
+  changed grades for a case-insensitive key with a partially correct alternative.
+  These checks exercise XML exchange without a live LMS installation.
   The Moodle cases check QTI 2.1, QTI 2.2 and Moodle XML reimport under both repair
   policies. They score every subset of a 70%, 30%, −50% question and distinguish
   a partially correct single answer from the full-credit key. A question-bank export
@@ -216,6 +221,8 @@ in a temporary source copy to pass. It then makes the following changes one at a
 - hide a deduction in a conversion receipt or label rebuilt scoring as preserved
 - interpret literal Canvas content or Moodle choice labels as HTML markup
 - accept a missing Canvas exclusion or sum Canvas item maxima in binary
+- replace a fractional Canvas short-answer award with one point or multiply Moodle
+  text-entry weights in binary
 - discard an unknown vendor scale, drop a Moodle deduction on import or export,
   assign weights by entry position or scale mapped points twice
 - grade an ordered response as an unordered set

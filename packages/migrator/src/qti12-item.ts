@@ -262,6 +262,7 @@ function mapScoredQti12Item(
         scoring.caseSensitive,
         options,
         path,
+        scoring.maximumScore,
       );
     case "upload":
       return {

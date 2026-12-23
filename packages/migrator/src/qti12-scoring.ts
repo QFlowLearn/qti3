@@ -72,6 +72,18 @@ function prepareScoringProgram(
     (canvasMultiple ||
       questionType === "multiple_choice_question" ||
       questionType === "true_false_question");
+  const canvasText = kind === "textEntry" && questionType === "short_answer_question";
+  if (canvasText) {
+    const response = findDescendantByLocalName(item, "response_str");
+    const fib = response && findDescendantByLocalName(response, "render_fib");
+    if (
+      !fib ||
+      (attr(fib, "fibtype") ?? "String").toLowerCase() !== "string" ||
+      Number(attr(fib, "rows") ?? 1) !== 1
+    )
+      return refuseScoring(path);
+  }
+  const canvasPercentage = canvasChoice || canvasText;
   const points = qti12MetadataField(item, "points_possible")?.trim();
   const fields = findAllDescendantsByLocalName(item, "qtimetadatafield").map((field) =>
     textOf(findDescendantByLocalName(field, "fieldlabel")).trim(),
@@ -89,20 +101,20 @@ function prepareScoringProgram(
     canvasChoice && sourceBank && (points === undefined || points === "");
   const maximumScore = unassignedBankPoints
     ? 100
-    : canvasChoice &&
+    : canvasPercentage &&
         points &&
         /^(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$/.test(points)
       ? Number(points)
       : undefined;
-  if (canvasChoice && (maximumScore === undefined || !Number.isFinite(maximumScore)))
+  if (canvasPercentage && (maximumScore === undefined || !Number.isFinite(maximumScore)))
     return refuseScoring(path);
-  const award = canvasChoice ? 100 : 1;
+  const award = canvasPercentage ? 100 : 1;
   // A generic answer key awards one point. Never silently discard a vendor scale.
-  if (points !== undefined && !canvasChoice && kind !== "essay" && kind !== "upload")
+  if (points !== undefined && !canvasPercentage && kind !== "essay" && kind !== "upload")
     return refuseScoring(path);
   const processing = findAllDescendantsByLocalName(item, "resprocessing");
   if (!processing.length)
-    return canvasChoice
+    return canvasPercentage
       ? refuseScoring(path)
       : { ok: true, correct: new Map(), caseSensitive: new Map() }; // Missing keys remain subject to the explicit repair policy.
   const block = processing[0];
@@ -165,7 +177,7 @@ function prepareScoringProgram(
     };
   }
   if (conditions.length === 0) {
-    if (canvasChoice || !supportedDefaults(block, 0)) return refuseScoring(path);
+    if (canvasPercentage || !supportedDefaults(block, 0)) return refuseScoring(path);
     return { ok: true, correct: new Map(), caseSensitive: new Map() };
   }
   if (kind === "essay" || kind === "upload" || kind === "unsupported") return refuseScoring(path);
@@ -178,7 +190,7 @@ function prepareScoringProgram(
   const condition = conditions[0];
   if (conditions.length !== 1 || !condition) return refuseScoring(path);
   if (!supportedDefaults(block, award)) return refuseScoring(path);
-  if (canvasChoice) {
+  if (canvasPercentage) {
     const declarations = findAllDescendantsByLocalName(block, "decvar");
     if (declarations.length !== 1 || Number(attr(declarations[0], "maxvalue")) !== 100)
       return refuseScoring(path);
@@ -188,7 +200,8 @@ function prepareScoringProgram(
   const comparisons = canvasChoice
     ? canvasComparisons(item, predicate, canvasMultiple)
     : parseCondition(item, predicate);
-  if (!comparisons) return refuseScoring(path);
+  if (!comparisons || (canvasText && (comparisons.length !== 1 || !comparisons[0]?.value.trim())))
+    return refuseScoring(path);
   const correct = new Map<string, string[]>();
   const caseSensitive = new Map<string, boolean>();
   for (const comparison of comparisons) {
