@@ -10,6 +10,38 @@ import { fileURLToPath } from "node:url";
 // drift, timeouts, missing tests and import failures never count as killed mutants.
 const mutants = [
   {
+    id: "save-frequency-drift",
+    file: "packages/core/src/session-builtins.ts",
+    before: "advanceSeconds(state.duration, previousTime, current)",
+    after: "state.duration + (current - previousTime) / 1000",
+    occurrences: 1,
+    witness: "timed attempts:",
+  },
+  {
+    id: "duration-truncation",
+    file: "packages/core/src/session-builtins.ts",
+    before: "truncateToMilliseconds(state.duration)",
+    after: "Math.floor(state.duration * 1000) / 1000",
+    occurrences: 1,
+    witness: "host duration",
+  },
+  {
+    id: "count-suspended-time",
+    file: "packages/core/src/session.ts",
+    before: 'status !== "suspended" && status !== "completed"',
+    after: 'status !== "completed"',
+    occurrences: 1,
+    witness: "adaptive model:",
+  },
+  {
+    id: "forget-pending-attempt",
+    file: "packages/core/src/session-builtins.ts",
+    before: "prior?.attemptInProgress ?? false",
+    after: "false",
+    occurrences: 1,
+    witness: "adaptive model:",
+  },
+  {
     id: "unordered-grading",
     file: "packages/core/src/processing-values.ts",
     before: "if (ordered)",

@@ -386,7 +386,7 @@ export function createItemSession(
       return { outcomes: cloneValueRecord(outcomes), diagnostics: mutationDiagnostics, state };
     },
     serialize() {
-      captureTime();
+      if (!closed) captureTime();
       return snapshot();
     },
   };

@@ -1,3 +1,4 @@
+import { decimal, decimalUnits } from "./processing-decimal.js";
 import type { QtiBuiltInVariables, QtiDiagnostic, QtiSessionContext, QtiValue } from "./types.js";
 
 export interface QtiSessionEnvironment {
@@ -7,6 +8,26 @@ export interface QtiSessionEnvironment {
   duration?: number | undefined;
   /** Monotonic milliseconds supplied by a delivery host; suspension time is excluded. */
   now?: (() => number) | undefined;
+}
+
+// Align the clock readings and persisted seconds before subtraction. Repeated
+// saves must not turn ten 100 ms intervals into 0.9999999999999999 seconds.
+function advanceSeconds(seconds: number, previousMs: number, currentMs: number): number {
+  const elapsed = decimal(seconds);
+  elapsed.exponent += 3;
+  const start = decimal(previousMs);
+  const end = decimal(currentMs);
+  const unit = Math.min(elapsed.exponent, start.exponent, end.exponent);
+  const total = decimalUnits(elapsed, unit) + decimalUnits(end, unit) - decimalUnits(start, unit);
+  return Number(`${total}e${unit - 3}`);
+}
+
+// Truncate only when processing reads duration. Multiplying 1.001 by 1000
+// in binary first would drop a whole millisecond.
+function truncateToMilliseconds(seconds: number): number {
+  const { coefficient, exponent } = decimal(seconds);
+  if (exponent >= -3) return seconds;
+  return Number(coefficient / 10n ** BigInt(-3 - exponent)) / 1000;
 }
 
 export function createSessionBuiltIns(
@@ -27,9 +48,9 @@ export function createSessionBuiltIns(
     },
   };
   let previousTime = options.now?.();
-  let elapsed = state.duration;
-  let timingValid = elapsed === null || (Number.isFinite(elapsed) && elapsed >= 0);
-  if (!timingValid) state.duration = elapsed = null;
+  let timingValid =
+    state.duration === null || (Number.isFinite(state.duration) && state.duration >= 0);
+  if (!timingValid) state.duration = null;
 
   function captureTime(active: boolean): void {
     if (!options.now) return;
@@ -41,17 +62,15 @@ export function createSessionBuiltIns(
       current < previousTime
     ) {
       timingValid = false;
-      elapsed = state.duration = null;
-    } else if (active && elapsed !== null) {
-      elapsed += (current - previousTime) / 1000;
-      // Preserve clock precision across suspension and restoration.
-      state.duration = elapsed;
+      state.duration = null;
+    } else if (active && state.duration !== null && current !== previousTime) {
+      state.duration = advanceSeconds(state.duration, previousTime, current);
     }
     previousTime = current;
   }
 
   function duration(): QtiValue {
-    if (state.duration !== null && timingValid) return Math.floor(state.duration * 1000) / 1000;
+    if (state.duration !== null && timingValid) return truncateToMilliseconds(state.duration);
     report({
       code: timingValid ? "session.duration.unavailable" : "session.duration.invalid",
       severity: "error",

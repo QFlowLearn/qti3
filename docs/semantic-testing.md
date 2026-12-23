@@ -15,9 +15,14 @@ They do not establish complete QTI conformance or replace browser, schema, and e
 - Adaptive sessions enumerate every sequence of one to three actions from respond, begin,
   score, finish, suspend, and restore (258 sequences). An independently authored XML fixture
   awards one point per accepted processing turn and completes only on finish. The test model
-  tracks only earned points and closure. Every rejected action must leave the entire serialized
-  state unchanged. Restoration crosses JSON and the public state validator. A frozen clock
-  removes timing noise. The fixture also runs through the pinned official schema gate.
+  tracks completed turns, one pending attempt, suspension, closure and active milliseconds.
+  Each step advances a host clock by 1,001 ms. Processing reads both duration and attempt count.
+  Restoration crosses JSON and the public state validator, with a five-second gap offline.
+  Suspended, offline and completed time must be excluded. Rejected actions must preserve
+  serialized state. The fixture also runs through the pinned official schema gate.
+- Timed attempts compare uninterrupted scoring with saves and JSON restores every 100 ms.
+  Duration retains fractional milliseconds in saved state and truncates to whole milliseconds
+  when read by scoring rules. Host-supplied durations exercise both sides of that boundary.
 - Choice migration covers all combinations of two source response identifiers, two shuffle
   settings, three correct answers, and three pinned positions (36 cases). Each case exercises
   eight presentation seeds and every valid single response, including unanswered. The source
@@ -70,6 +75,10 @@ in a temporary source copy to pass. It then makes the following changes one at a
 - add fractional mapping values using intermediate binary rounding
 - replace mapped dropdown scores with zero
 - ignore declared outcomes when choosing test execution
+- accumulate binary rounding errors on frequent saves
+- drop a millisecond when truncating host duration
+- count suspended time
+- forget an in-progress attempt on restore
 - allow mutations after adaptive completion
 - discard restored outcomes
 - invent the first choice as the migrated answer key
