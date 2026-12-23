@@ -13,7 +13,8 @@ import {
   type QtiTestResult,
 } from "../../packages/core/src/index.js";
 import { createStoredZip } from "../fixtures/package-zip.js";
-import { waitForPlayerLoad } from "./player-helpers.js";
+import { expectNoAxeViolationsOnPlayer } from "./axe-helpers.js";
+import { tabKey, waitForPlayerLoad } from "./player-helpers.js";
 import { playerLocator, serializePlayer } from "./player-test-api.js";
 
 function fixture(name: string) {
@@ -107,13 +108,31 @@ const journeys = [
 ];
 
 for (const journey of journeys) {
-  test(`assessment journey: ${journey.name}`, async ({ page }) => {
+  const title = `assessment journey: ${journey.name}`;
+  test(title, { tag: "@keyboard-journey" }, async ({ page, browserName }) => {
     const { definition, items } = assessmentPackage();
     let session = unwrap(startQtiTest(definition));
     let completed: Record<string, unknown> = {};
     await page.goto("/");
     await waitForPlayerLoad(page);
     const player = playerLocator(page);
+    const tab = tabKey(browserName);
+    // The host hands focus to the player on navigation. Tab must reach the actual response control.
+    async function enterPlayer(label: string) {
+      await expectNoAxeViolationsOnPlayer(page, label);
+      await player.evaluate((el) => {
+        el.tabIndex = -1;
+        el.focus();
+      });
+      await expect(player).toBeFocused();
+      await page.keyboard.press(tab);
+    }
+
+    async function expectFocusOutsidePlayer() {
+      await expect(player.locator(":focus")).toHaveCount(0);
+      await expect(player).not.toBeFocused();
+    }
+
     function xmlFor(ref: string) {
       const item = items.find((candidate) => candidate.assessmentItemRefIdentifier === ref);
       if (!item) throw new Error(`Missing item ${ref}`);
@@ -128,11 +147,14 @@ for (const journey of journeys) {
         },
         { xml: xmlFor(ref), state },
       );
+      await enterPlayer(state ? "resumed " + ref : ref);
     }
 
     async function submit(expectedScore: number) {
       if (session.status !== "active") throw new Error("Test already ended");
       const itemRef = session.currentItemRef;
+      await page.keyboard.press(tab);
+      await expectFocusOutsidePlayer();
       const draft = await serializePlayer(page);
       if (!draft) throw new Error("No response state");
       const grade = scoreQtiItemServerSide({
@@ -149,16 +171,23 @@ for (const journey of journeys) {
 
     await open("A");
     const slider = player.getByRole("slider");
-    await slider.press("End");
-    if (journey.slider === "0.4") await slider.press("ArrowLeft");
-    if (journey.slider === "0") await slider.press("Home");
+    await expect(slider).toBeFocused();
+    await expect(slider).toHaveAccessibleName("Slider response");
+    await page.keyboard.press("End");
+    if (journey.slider === "0.4") await page.keyboard.press("ArrowLeft");
+    if (journey.slider === "0") await page.keyboard.press("Home");
     await expect(slider).toHaveValue(journey.slider);
     await submit(journey.first);
 
     await open("B");
     const choices = player.locator(".qti3-inline-choice-trigger");
-    await choices.first().click();
-    await player.getByRole("option", { name: "Alpha" }).click();
+    await expect(choices.first()).toBeFocused();
+    await expect(choices.first()).toHaveAccessibleName(/^Blank 1 of 2.*Choose/);
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await expect(player.getByRole("option", { name: "Alpha" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(choices.first()).toBeFocused();
     const suspended = await player.evaluate((el) => {
       el.suspend();
       return el.serialize();
@@ -183,22 +212,43 @@ for (const journey of journeys) {
       numAttempts: 1,
       attemptInProgress: true,
     });
-    await expect(choices.first()).toContainText("Alpha");
-    await expect(choices.last()).toContainText("Choose");
-    await choices.last().click();
-    await player.getByRole("option", { name: "Beta" }).click();
+    await expect(choices.first()).toBeFocused();
+    await expect(choices.first()).toHaveAccessibleName(/^Blank 1 of 2.*Alpha$/);
+    await page.keyboard.press("ArrowDown");
+    await expect(player.getByRole("option", { name: "Alpha", selected: true })).toBeFocused();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Escape");
+    await expect(choices.first()).toBeFocused();
+    await expect(choices.first()).toHaveAttribute("aria-expanded", "false");
+    await expect(choices.first()).toHaveAccessibleName(/^Blank 1 of 2.*Alpha$/);
+    await page.keyboard.press(tab);
+    await expect(choices.last()).toBeFocused();
+    await expect(choices.last()).toHaveAccessibleName(/^Blank 2 of 2.*Choose/);
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("End");
+    await expect(player.getByRole("option", { name: "Beta" })).toBeFocused();
+    await expectNoAxeViolationsOnPlayer(page, "resumed listbox");
+    await page.keyboard.press("Enter");
+    await expect(choices.last()).toBeFocused();
+    await expect(choices.last()).toHaveAccessibleName(/^Blank 2 of 2.*Beta$/);
     await submit(0.3);
 
     await open(journey.path);
     const field = player.locator("input");
-    await field.fill(journey.answer);
-    await field.blur();
+    await expect(field).toBeFocused();
+    await expect(field).toHaveAccessibleName(/Enter the result/);
+    await page.keyboard.type(journey.answer);
+    await expect(field).toHaveValue(journey.answer);
     await submit(journey.credit);
     if (journey.final) {
       await open("FINAL");
-      await player
-        .getByRole("radio", { name: journey.final === "A" ? /Attendance records/ : /repainted/ })
-        .check();
+      await expect(player.getByRole("radio", { name: /Attendance records/ })).toBeFocused();
+      await page.keyboard.press(journey.final === "A" ? "Space" : "ArrowDown");
+      const selected = player.getByRole("radio", {
+        name: journey.final === "A" ? /Attendance records/ : /repainted/,
+      });
+      await expect(selected).toBeFocused();
+      await expect(selected).toBeChecked();
       await submit(journey.final === "A" ? 1 : 0);
     }
 
@@ -228,6 +278,8 @@ for (const journey of journeys) {
         },
         { xml: xmlFor(itemRef), state },
       );
+      await enterPlayer("review " + itemRef);
+      await expectFocusOutsidePlayer();
       expect(await serializePlayer(page)).toMatchObject({
         status: "completed",
         outcomes: { SCORE: score },
@@ -238,6 +290,8 @@ for (const journey of journeys) {
       ).toHaveCount(0);
       if (itemRef === "A") await expect(slider).toHaveValue(journey.slider);
       else if (itemRef === "B") {
+        await expect(choices.first()).toHaveAccessibleName(/^Blank 1 of 2.*Alpha$/);
+        await expect(choices.last()).toHaveAccessibleName(/^Blank 2 of 2.*Beta$/);
         await expect(choices.first()).toContainText("Alpha");
         await expect(choices.last()).toContainText("Beta");
       } else if (itemRef === "FINAL")

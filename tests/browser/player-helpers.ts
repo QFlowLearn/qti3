@@ -611,3 +611,7 @@ export async function expectDebugTemplateValues(
     );
   }
 }
+
+// macOS WebKit uses Option+Tab to include buttons in sequential navigation.
+export const tabKey = (browserName: string) =>
+  browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";

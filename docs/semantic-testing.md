@@ -28,6 +28,11 @@ They do not establish complete QTI conformance or replace browser, schema, and e
   item states and a half-answered item separately. After reload, only submitted marks
   count. Four journeys check all three branches, early exit, final totals and pass
   decisions, then reload again to check the recorded answers in read-only review.
+  Chromium, Firefox and WebKit run each route using keyboard input. The test host
+  focuses the player at item boundaries and handles submission, suspension and navigation.
+  Tab must reach the first response, move between blanks, leave the item and skip
+  disabled review controls. Checks cover accessible names, restored selection, Escape
+  and focus return, with axe scans on active items, the open listbox and review.
 - Adaptive sessions enumerate every sequence of one to three actions from respond, begin,
   score, finish, suspend, and restore (258 sequences). An independently authored XML fixture
   awards one point per accepted processing turn and completes only on finish. The test model

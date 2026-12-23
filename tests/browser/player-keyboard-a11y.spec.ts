@@ -3,6 +3,7 @@ import { expectNoAxeViolationsOnPlayer } from "./axe-helpers.js";
 import { expect, test } from "@playwright/test";
 import { interactionFixtures } from "../../packages/fixtures/src/index.js";
 import {
+  tabKey,
   currentResponse,
   expectMoveButtons,
   expectResponse,
@@ -180,10 +181,6 @@ test.describe("player keyboard and accessibility", () => {
       .evaluate((element) => element.serialize());
     expect(inlineChoiceState.responses.RESPONSE_DECLARATION).toBe("A");
   });
-
-  // macOS WebKit uses Option+Tab to include buttons in sequential navigation.
-  const tabKey = (browserName: string) =>
-    browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
 
   test(
     "localizes repeated text blanks and preserves the authored label",
