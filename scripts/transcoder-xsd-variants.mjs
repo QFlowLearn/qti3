@@ -1,4 +1,8 @@
-const commonVariants = [{ id: "accessibility-choice", kind: "accessibility" }];
+const commonVariants = [
+  { id: "accessibility-choice", kind: "accessibility" },
+  { id: "mixed-relations", kind: "semantic-pilot" },
+  { id: "composite", kind: "semantic-pilot" },
+];
 const qti2Variants = [
   ...[
     "fractional-dropdown",

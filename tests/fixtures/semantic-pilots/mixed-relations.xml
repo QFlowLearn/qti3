@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic MIT fixture. Each directed pair earns its own weight. Only the exact order earns two more points. -->
+<qti-assessment-item xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" identifier="relations" title="Pairs and sequence" time-dependent="false">
+  <qti-response-declaration identifier="SEQUENCE" cardinality="ordered" base-type="identifier">
+    <qti-correct-response>
+      <qti-value>B</qti-value>
+      <qti-value>C</qti-value>
+      <qti-value>A</qti-value>
+    </qti-correct-response>
+  </qti-response-declaration>
+  <qti-response-declaration identifier="PAIRS" cardinality="multiple" base-type="directedPair">
+    <qti-correct-response>
+      <qti-value>A X</qti-value>
+      <qti-value>B Y</qti-value>
+    </qti-correct-response>
+    <qti-mapping default-value="0">
+      <qti-map-entry map-key="A X" mapped-value="0.3"/>
+      <qti-map-entry map-key="B Y" mapped-value="0.7"/>
+    </qti-mapping>
+  </qti-response-declaration>
+  <qti-outcome-declaration identifier="SCORE" cardinality="single" base-type="float" normal-maximum="3">
+    <qti-default-value><qti-value>0</qti-value></qti-default-value>
+  </qti-outcome-declaration>
+  <qti-item-body>
+    <qti-match-interaction response-identifier="PAIRS" max-associations="2">
+      <qti-simple-match-set>
+        <qti-simple-associable-choice identifier="A" match-max="1">A</qti-simple-associable-choice>
+        <qti-simple-associable-choice identifier="B" match-max="1">B</qti-simple-associable-choice>
+      </qti-simple-match-set>
+      <qti-simple-match-set>
+        <qti-simple-associable-choice identifier="X" match-max="1">X</qti-simple-associable-choice>
+        <qti-simple-associable-choice identifier="Y" match-max="1">Y</qti-simple-associable-choice>
+      </qti-simple-match-set>
+    </qti-match-interaction>
+    <qti-order-interaction response-identifier="SEQUENCE" shuffle="true">
+      <qti-simple-choice identifier="A">A</qti-simple-choice>
+      <qti-simple-choice identifier="B">B</qti-simple-choice>
+      <qti-simple-choice identifier="C">C</qti-simple-choice>
+    </qti-order-interaction>
+  </qti-item-body>
+  <qti-response-processing>
+    <qti-response-condition>
+      <qti-response-if>
+        <qti-not><qti-is-null><qti-variable identifier="PAIRS"/></qti-is-null></qti-not>
+        <qti-set-outcome-value identifier="SCORE"><qti-map-response identifier="PAIRS"/></qti-set-outcome-value>
+      </qti-response-if>
+    </qti-response-condition>
+    <qti-response-condition>
+      <qti-response-if>
+        <qti-match><qti-variable identifier="SEQUENCE"/><qti-correct identifier="SEQUENCE"/></qti-match>
+        <qti-set-outcome-value identifier="SCORE">
+          <qti-sum><qti-variable identifier="SCORE"/><qti-base-value base-type="float">2</qti-base-value></qti-sum>
+        </qti-set-outcome-value>
+      </qti-response-if>
+    </qti-response-condition>
+  </qti-response-processing>
+</qti-assessment-item>

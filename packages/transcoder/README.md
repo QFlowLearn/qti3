@@ -57,6 +57,15 @@ against the vendored, SHA-256-locked schema closure. Moodle XML is a proprietary
 is validated against its runtime semantic contract. Recorded product imports may supplement this
 evidence, but they are not required by `pnpm release:check`.
 
+## Multiple scored interactions
+
+Standard QTI 1.2 and both Canvas profiles rebuild automatic scoring separately for
+each interaction. With two or more automatically scored interactions, the export
+remains available and the item and package reports record
+`profile.qti12.scoring.composite_rebuilt`. Each affected mapping is marked lossy.
+Check the destination weights, maximum and any bonus requiring multiple answers
+before assigning the item. Prefer the original QTI 3 item when those rules matter.
+
 ## Native choice scoring
 
 QTI 1.2 and Canvas reconstruct choice scoring as all-or-nothing; standard QTI 1.2

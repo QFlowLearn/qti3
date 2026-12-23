@@ -82,6 +82,12 @@ They do not establish complete QTI conformance or replace browser, schema, and e
   must refuse this mixed program intact. Supported Cloze items exercise weighted
   text, numeric and dropdown blanks, alternate answers, partial credit, declared
   maxima, server scoring and JSON restoration before and after scoring.
+- [Mixed migration](../packages/migrator/src/mixed-migration.test.ts) checks a six-point
+  Moodle Cloze item with one text field and two numeric fields through both standard QTI 2
+  profiles. Reordering declarations must leave each key, weight and grade attached to its
+  own field. A separate matching and ordering item uses overlapping choice names, distinct
+  pair weights and a sequence bonus. QTI 2 exports retain both rules and reimport refuses
+  partial conversion. QTI 1.2 and Canvas receipts flag rebuilt scoring for both interactions.
 - [Vendor scoring](../packages/migrator/src/vendor-scoring.test.ts) verifies Canvas
   percentage conversion and Moodle multiple-answer grading against explicit grades and
   maxima, including zero-point items, fractional marks, deductions, and rounded weights.
@@ -125,6 +131,7 @@ It remains part of the full release check; Node sequences make no DOM claim.
 `pnpm check:semantic-mutations /tmp/semantic-mutations.json` first requires every pilot test
 in a temporary source copy to pass. It then makes the following changes one at a time.
 
+- omit the scoring loss warning for exactly two automatically scored interactions
 - omit generated values when materializing adaptive prompts and hints
 - allow unlimited associations in a single response, accept incompatible mapping types,
   ignore pair direction or count duplicate mapped values twice
@@ -200,8 +207,7 @@ found, even if generation also detects it.
 
 The bounded pilots deliberately do not model all session behavior. Further adaptive cases
 could combine generated variants with shuffled choices and multiple simultaneous feedback
-messages. Extend migration coverage to
-mixed interaction types and additional vendor-specific point scales. Register new precise spec claims
+messages. Further migration cases could cover additional vendor-specific point scales. Register new precise spec claims
 in the existing conformance ledger rather than creating a second support catalog. Review expected behavior
 separately from implementation changes; automated generation cannot establish that its oracle
 is correct.

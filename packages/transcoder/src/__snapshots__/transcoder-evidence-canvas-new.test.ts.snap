@@ -794,6 +794,12 @@ exports[`canvas-new-quizzes@1 evidence > transcodes inlineChoice 1`] = `
       "severity": "warning",
     },
     {
+      "code": "profile.qti12.scoring.composite_rebuilt",
+      "message": "QTI 1.2 rebuilds scoring separately for each interaction. Weights, combined conditions and the total may change. Review the grading rules and maximum score before delivery.",
+      "path": "inlineChoice.xml",
+      "severity": "warning",
+    },
+    {
       "code": "profile.qti12.fallback.choice",
       "message": "Converted inlineChoice to a QTI 1.2 choice representation.",
       "path": "inlineChoice.xml",
@@ -806,6 +812,7 @@ exports[`canvas-new-quizzes@1 evidence > transcodes inlineChoice 1`] = `
     ],
     "diagnosticCodes": [
       "profile.qti12.fallback.choice",
+      "profile.qti12.scoring.composite_rebuilt",
       "profile.qti12.fallback.choice",
     ],
     "fidelity": "lossy",
@@ -817,6 +824,7 @@ exports[`canvas-new-quizzes@1 evidence > transcodes inlineChoice 1`] = `
         ],
         "diagnosticCodes": [
           "profile.qti12.fallback.choice",
+          "profile.qti12.scoring.composite_rebuilt",
         ],
         "emittedInteraction": "response_lid",
         "fallback": "choice",
@@ -831,6 +839,7 @@ exports[`canvas-new-quizzes@1 evidence > transcodes inlineChoice 1`] = `
         ],
         "diagnosticCodes": [
           "profile.qti12.fallback.choice",
+          "profile.qti12.scoring.composite_rebuilt",
         ],
         "emittedInteraction": "response_lid",
         "fallback": "choice",

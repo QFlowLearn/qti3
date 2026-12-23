@@ -1012,7 +1012,7 @@
     "fidelity": "lossy",
     "scoring": "automatic",
     "fallback": "choice",
-    "sha256": "d88fce57089b045636967db959cca90166088348cbad468f761371808c54e5fc",
+    "sha256": "71e094b37484082186167d6d227c3c8165292ccea62329284506e0d872820f67",
     "evidence": [
       "source-semantic",
       "target-semantic",
@@ -1408,7 +1408,7 @@
     "fidelity": "lossy",
     "scoring": "automatic",
     "fallback": "choice",
-    "sha256": "d88fce57089b045636967db959cca90166088348cbad468f761371808c54e5fc",
+    "sha256": "71e094b37484082186167d6d227c3c8165292ccea62329284506e0d872820f67",
     "evidence": [
       "source-semantic",
       "target-semantic",
@@ -2178,7 +2178,7 @@
     "fidelity": "lossy",
     "scoring": "automatic",
     "fallback": "choice",
-    "sha256": "196302f15f8d2032c4961d4714ee2a189b4b379bbc111bef3a61dc80630dc4d3",
+    "sha256": "f7ef178b63020133f2fcb86bc69bee8a531781c088f7463183a7b2118eb82e2e",
     "evidence": [
       "source-semantic",
       "target-semantic",

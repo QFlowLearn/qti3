@@ -101,7 +101,7 @@
 - Fidelity: lossy
 - Scoring policy: automatic
 - Fallback: choice
-- Golden SHA-256: `196302f15f8d2032c4961d4714ee2a189b4b379bbc111bef3a61dc80630dc4d3`
+- Golden SHA-256: `f7ef178b63020133f2fcb86bc69bee8a531781c088f7463183a7b2118eb82e2e`
 - Executed evidence: source-semantic, target-semantic, golden-fixture, reverse-migration-unsupported:qti12_response_processing_unsupported, behavior, visible-content, assets, keyboard, accessibility
 
 ## `qti12-standard@1/match`

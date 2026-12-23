@@ -101,7 +101,7 @@
 - Fidelity: lossy
 - Scoring policy: automatic
 - Fallback: choice
-- Golden SHA-256: `d88fce57089b045636967db959cca90166088348cbad468f761371808c54e5fc`
+- Golden SHA-256: `71e094b37484082186167d6d227c3c8165292ccea62329284506e0d872820f67`
 - Executed evidence: source-semantic, target-semantic, golden-fixture, reverse-migration-unsupported:qti12_response_processing_unsupported, behavior, visible-content, assets, keyboard, accessibility
 
 ## `canvas-classic-quizzes@1/match`

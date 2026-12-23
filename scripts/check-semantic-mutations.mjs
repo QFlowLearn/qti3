@@ -10,6 +10,14 @@ import { fileURLToPath } from "node:url";
 // drift, timeouts, missing tests and import failures never count as killed mutants.
 const mutants = [
   {
+    id: "omit-two-response-scoring-loss",
+    file: "packages/transcoder/src/qti12/index.ts",
+    before: 'responses.filter((response) => response.scoring === "automatic").length > 1',
+    after: 'responses.filter((response) => response.scoring === "automatic").length > 2',
+    occurrences: 1,
+    witness: "mixed scoring downgrade",
+  },
+  {
     id: "allow-single-unlimited-pairs",
     file: "packages/core/src/validation-interactions.ts",
     before: "cardinalities: maximum === 1 ?",
@@ -564,6 +572,7 @@ const files = [
   "packages/migrator/src/multiple-response.test.ts",
   "packages/migrator/src/vendor-scoring.test.ts",
   "packages/migrator/src/composite-scoring.test.ts",
+  "packages/migrator/src/mixed-migration.test.ts",
   "packages/migrator/src/choice-semantic-matrix.test.ts",
   "packages/migrator/src/scoring-fidelity.test.ts",
 ];

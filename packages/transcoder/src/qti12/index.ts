@@ -5,6 +5,7 @@ import type { Qti12InteractionPolicy } from "../profiles.js";
 import { serializeCanvasItemMetadata } from "../qti12-canvas.js";
 import { serializeRichContentBody } from "../rich-content-html.js";
 import type { NormalizedQti3Item } from "../source.js";
+import type { QtiTranscodeDiagnostic } from "../types.js";
 import { escapeXmlAttribute, escapeXmlText } from "../xml.js";
 import {
   portableCustomAssets,
@@ -36,6 +37,18 @@ export function writeQti12Item(
       dialect,
     ),
   );
+  // Each mapper generates its own scoring rules. Their combination cannot be
+  // assumed to reproduce the source item's weights or cross-response conditions.
+  const compositeWarning: QtiTranscodeDiagnostic | undefined =
+    responses.filter((response) => response.scoring === "automatic").length > 1
+      ? {
+          code: "profile.qti12.scoring.composite_rebuilt",
+          severity: "warning",
+          path: source.sourcePath,
+          message:
+            "QTI 1.2 rebuilds scoring separately for each interaction. Weights, combined conditions and the total may change. Review the grading rules and maximum score before delivery.",
+        }
+      : undefined;
   const mappings = responses.map<Qti12MappedInteraction>((response, index) => ({
     source: source.item.interactions[index]?.type ?? "custom",
     emitted: response.emitted,
@@ -45,6 +58,7 @@ export function writeQti12Item(
     processingXml: response.processingXml,
     diagnostics: [
       ...response.diagnostics,
+      ...(compositeWarning && response.scoring === "automatic" ? [compositeWarning] : []),
       ...choiceScoreReconstructionWarnings({
         item: source.item,
         interaction: source.item.interactions[index],
@@ -54,7 +68,8 @@ export function writeQti12Item(
       }),
     ],
   }));
-  const diagnostics = mappings.flatMap((mapping) => mapping.diagnostics);
+  // Each affected mapping references the same item-level warning.
+  const diagnostics = [...new Set(mappings.flatMap((mapping) => mapping.diagnostics))];
   const identifier = source.item.identifier || "ITEM";
   const title = source.item.title?.trim() || identifier;
   const plainPrompt = [source.item.prompt, source.item.bodyText]

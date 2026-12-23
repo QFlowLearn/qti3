@@ -169,6 +169,7 @@ try {
       "packages/migrator/src/multiple-response.test.ts",
       "packages/migrator/src/vendor-scoring.test.ts",
       "packages/migrator/src/composite-scoring.test.ts",
+      "packages/migrator/src/mixed-migration.test.ts",
       "packages/core/src/challenge-items.test.ts",
       "packages/core/src/compound-adaptive.test.ts",
       "packages/core/src/generated-adaptive.test.ts",
