@@ -1,5 +1,9 @@
 import { readFileSync } from "node:fs";
-import { parseQtiXml, validateAssessmentItem } from "../../packages/core/src/index.js";
+import {
+  parseQtiXml,
+  processQtiAdaptiveItemTurn,
+  validateAssessmentItem,
+} from "../../packages/core/src/index.js";
 import { expectNoAxeViolationsOnPlayer } from "./axe-helpers.js";
 import { expect, test } from "@playwright/test";
 import { buildQti3ChoiceItem, qti3TrustedXmlFragment } from "../../packages/writer/src/index.js";
@@ -606,3 +610,64 @@ for (const [seed, replacement, answer, prompt, guidance] of [
     }
   });
 }
+
+const compoundXml = readFileSync(
+  new URL("../fixtures/semantic-pilots/compound-adaptive.xml", import.meta.url),
+  "utf8",
+);
+
+test("compound adaptive feedback follows the restored server turn and release policy", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const player = page.locator("qti-assessment-item-player");
+  async function present(
+    turn: ReturnType<typeof processQtiAdaptiveItemTurn>,
+    feedbackRelease: "released" | "withheld" = "released",
+  ) {
+    if (!turn.ok || !turn.candidateSafeXml || !turn.state)
+      throw new Error(JSON.stringify(turn.diagnostics));
+    await player.evaluate(
+      async (element, input) => {
+        await element.loadXml(input.xml, { feedbackRelease: input.release });
+        element.restore(input.state);
+      },
+      { xml: turn.candidateSafeXml, state: turn.state, release: feedbackRelease },
+    );
+  }
+  const initial = processQtiAdaptiveItemTurn({ itemXml: compoundXml });
+  await present(initial);
+  await expect(player.getByText("Try without a hint first.")).toBeVisible();
+  await expect(player.getByText("You can still answer.")).toBeVisible();
+  const wrong = processQtiAdaptiveItemTurn({
+    itemXml: compoundXml,
+    priorState: initial.state,
+    trustedResponses: { ANSWER: "FOUR" },
+  });
+  await present(wrong);
+  await expect(player.getByText("Try without a hint first.")).toHaveCount(0);
+  await expect(player.getByText("Choose another number.")).toBeVisible();
+  await expect(player.getByText("Count the factors.")).toHaveCount(0);
+  const repeat = processQtiAdaptiveItemTurn({
+    itemXml: compoundXml,
+    priorState: wrong.state,
+    trustedResponses: { ANSWER: "FOUR" },
+  });
+  await present(repeat);
+  await expect(player.getByText("Count the factors.")).toBeVisible();
+  await expect(player.getByText("Choose another number.")).toBeVisible();
+  const solved = processQtiAdaptiveItemTurn({
+    itemXml: compoundXml,
+    priorState: repeat.state,
+    trustedResponses: { ANSWER: "FIVE" },
+  });
+  await present(solved, "withheld");
+  await expect(player.getByText("Correct answer.")).toHaveCount(0);
+  await present(solved);
+  await expect(player.getByText("Correct answer.")).toBeVisible();
+  await expect(player.getByText("Full credit within two turns.")).toHaveCount(0);
+  await expect(player.getByText("You can still answer.")).toHaveCount(0);
+  await expect(player.getByText("Count the factors.")).toHaveCount(0);
+  await expect(player.getByRole("radio", { name: "Five" })).toBeChecked();
+  await expect(player.getByRole("radio", { name: "Five" })).toBeDisabled();
+});

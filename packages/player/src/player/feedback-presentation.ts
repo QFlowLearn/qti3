@@ -10,15 +10,19 @@ export function feedbackPresentation(
   outcomeValue(identifier: string): QtiValue;
   modalOutcomes: Record<string, QtiValue> | undefined;
 } {
-  // This player permits review. Adaptive review retains the final feedback (§7.19.3).
-  // Failed processing can leave partial outcomes. Until a successful turn,
-  // integrated guidance must use the generated defaults on render and restore.
+  // Adaptive review retains final feedback (§7.19.3). Local processing can
+  // leave partial outcomes on error, so fall back to the generated defaults.
   const suppress =
     !state.responseProcessingCompleted ||
     (state.status === "completed" && !session.item.adaptive && showFeedback === false);
+  // The server strips processing and declaration defaults from adaptive XML.
+  // Only the restored state carries its initial integrated guidance.
+  const serverAdaptive = session.item.adaptive && !session.item.responseProcessing;
   return {
     outcomeValue: (identifier) =>
-      suppress ? session.initialOutcomeValue(identifier) : (state.outcomes[identifier] ?? null),
+      suppress && !serverAdaptive
+        ? session.initialOutcomeValue(identifier)
+        : (state.outcomes[identifier] ?? null),
     modalOutcomes: release === "released" && !suppress ? state.outcomes : undefined,
   };
 }

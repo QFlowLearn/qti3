@@ -612,6 +612,12 @@ from the previous successful run. Completed nonadaptive review with
 visibility from the effective initial outcome defaults, including template-generated defaults.
 Per QTI 3 §7.19.3, adaptive review retains final feedback even when this flag is false.
 
+For [server-scored adaptive turns](../core/README.md#secure-adaptive-turns), load the
+candidate XML and restore the matching state from the same successful turn. The server
+removes declaration defaults from the XML, so the player uses the restored outcomes
+for opening block and inline guidance. Modal feedback still requires a successful
+submission and release by the host.
+
 Candidate rubric sections retain source order. Both `qti-rubric-inline` and
 `qti-rubric-discretionary-placement` pass through; the default player does not relocate them.
 Invalid rubrics and rubric-local resources that require unsupported scoping prevent item load.

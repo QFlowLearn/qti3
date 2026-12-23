@@ -10,6 +10,22 @@ import { fileURLToPath } from "node:url";
 // drift, timeouts, missing tests and import failures never count as killed mutants.
 const mutants = [
   {
+    id: "feedback-first-identifier-only",
+    file: "packages/core/src/identifier-visibility.ts",
+    before: "value.includes(identifier)",
+    after: "value[0] === identifier",
+    occurrences: 1,
+    witness: "compound adaptive: first answer",
+  },
+  {
+    id: "forget-adaptive-history",
+    file: "packages/core/src/session.ts",
+    before: "Object.assign(outcomes, priorOutcomes);",
+    after: "if (!document.item.adaptive) Object.assign(outcomes, priorOutcomes);",
+    occurrences: 1,
+    witness: "compound adaptive: hint before correction",
+  },
+  {
     id: "cloze-partial-key",
     file: "packages/migrator/src/lms/cloze.ts",
     before: "correctResponse: parsed.answers[fullCredit]!.text",
@@ -419,6 +435,7 @@ const mutants = [
 const files = [
   "packages/fixtures/src/challenges.test.ts",
   "packages/core/src/challenge-items.test.ts",
+  "packages/core/src/compound-adaptive.test.ts",
   "packages/core/src/test-execution-profile.test.ts",
   "packages/core/src/session-sequences.test.ts",
   "packages/core/src/feedback-template.test.ts",

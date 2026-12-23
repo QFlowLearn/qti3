@@ -10,7 +10,7 @@ import {
 } from "./delivery-redaction.js";
 import { materializeTemplatePresentation } from "./template-presentation-materializer.js";
 import type { QtiDiagnostic, QtiValue } from "./types.js";
-import { qtiValueToString } from "./value-format.js";
+import { identifierIsVisible } from "./identifier-visibility.js";
 import type { XmlNode } from "./xml.js";
 
 const TEMPLATE_PROCESSING_ELEMENT_NAMES = new Set(["template-processing", "set-correct-response"]);
@@ -57,11 +57,11 @@ function shouldPreserveFeedback(node: XmlNode, outcomes: Record<string, QtiValue
   const outcomeIdentifier = node.attributes["outcome-identifier"];
   if (!identifier || !outcomeIdentifier) return false;
 
-  const outcome = outcomes[outcomeIdentifier] ?? null;
-  const matches = Array.isArray(outcome)
-    ? outcome.includes(identifier)
-    : qtiValueToString(outcome) === identifier;
-  return node.attributes["show-hide"] === "hide" ? !matches : matches;
+  return identifierIsVisible(
+    identifier,
+    outcomes[outcomeIdentifier] ?? null,
+    node.attributes["show-hide"],
+  );
 }
 
 function isFeedbackElement(normalizedName: string): boolean {

@@ -32,6 +32,12 @@ They do not establish complete QTI conformance or replace browser, schema, and e
   item-specific failures, including unavailable choices, invalid matching pairs, missing grades
   and incompatible presentation orders. Incomplete drafts can still resume below the submission
   minimum. Chromium verifies that rejected restores leave the live selection intact.
+- [Compound adaptive feedback](../packages/core/src/compound-adaptive.test.ts) uses
+  seven explicit turn sequences. It checks prior answers, repeated mistakes, hints,
+  the full-credit threshold and third-turn completion in local and server sessions.
+  Each refresh must preserve the attempt count, outcomes and candidate-visible text.
+  Chromium loads the server XML and restores its state to check initial guidance,
+  simultaneous messages, withheld feedback, release and completed review.
 - [Generated feedback](../packages/core/src/feedback-template.test.ts) follows two seeded
   variants through fresh, edited, scored, cleared and completed states with and without
   suspension. JSON restores supply the opposite seed. The prompt, key, effective guidance,
@@ -114,6 +120,7 @@ in a temporary source copy to pass. It then makes the following changes one at a
 - score a state-only PCI save, discard widget progress or expose the live widget state
 - trust cached visibility, reset a missing grade, ignore corrupt presentation or reopen a completed attempt
 - replace the generation seed on restore
+- retain only the first feedback identifier or forget adaptive history during restoration
 - substitute scored feedback for the generated default
 - discard the successful processing marker
 - reverse legacy subtraction or ignore early exit
@@ -169,8 +176,8 @@ found, even if generation also detects it.
 
 ## Next boundaries
 
-The bounded pilots deliberately do not model all session behavior. Extend them with independent
-models for compound adaptive feedback triggers. Extend migration coverage to
+The bounded pilots deliberately do not model all session behavior. Extend adaptive coverage
+to interactions between generated variants and compound feedback. Extend migration coverage to
 mixed interaction types and additional vendor-specific point scales. Register new precise spec claims
 in the existing conformance ledger rather than creating a second support catalog. Review expected behavior
 separately from implementation changes; automated generation cannot establish that its oracle

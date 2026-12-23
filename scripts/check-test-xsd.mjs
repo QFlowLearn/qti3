@@ -167,6 +167,7 @@ try {
       "packages/migrator/src/vendor-scoring.test.ts",
       "packages/migrator/src/composite-scoring.test.ts",
       "packages/core/src/challenge-items.test.ts",
+      "packages/core/src/compound-adaptive.test.ts",
       "packages/fixtures/src/challenges.test.ts",
       "packages/migrator/src/qti20-fidelity.test.ts",
       "packages/migrator/src/item-preservation-regressions.test.ts",
