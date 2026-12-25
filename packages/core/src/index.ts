@@ -415,6 +415,12 @@ export {
   snapshotQtiTestSession,
   restoreQtiTestSession,
 } from "./test-session.js";
+export { restoreQtiTestCheckpoint } from "./test-checkpoint.js";
+export type {
+  QtiTestCheckpointV1,
+  QtiTestItemAttempt,
+  QtiRecoveredTest,
+} from "./test-checkpoint.js";
 export type { QtiTestSession, QtiTestSessionSnapshot } from "./test-session.js";
 export type { QtiTestSubmission } from "./test-processing.js";
 export type { QtiTestExpression, QtiTestBaseType } from "./test-expression.js";

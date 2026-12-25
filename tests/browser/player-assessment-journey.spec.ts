@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import {
-  assertQtiAttemptStateV1,
+  type QtiTestItemAttempt,
+  type QtiTestCheckpointV1,
   parseQtiPackage,
   parseQtiTest,
-  restoreQtiTestSession,
+  restoreQtiTestCheckpoint,
   scoreQtiItemServerSide,
   snapshotQtiTestSession,
   startQtiTest,
@@ -112,7 +113,28 @@ for (const journey of journeys) {
   test(title, { tag: "@keyboard-journey" }, async ({ page, browserName }) => {
     const { definition, items } = assessmentPackage();
     let session = unwrap(startQtiTest(definition));
-    let completed: Record<string, unknown> = {};
+    const attemptId = "journey-1";
+    const revision = "routes-1";
+    const documents = new Map(
+      items.map((item) => {
+        if (!item.assessmentItemRefIdentifier || !item.document)
+          throw new Error("Missing package item");
+        return [item.assessmentItemRefIdentifier, item.document] as const;
+      }),
+    );
+    const expected = { attemptId, revision, items: documents };
+    let completed: QtiTestItemAttempt[] = [];
+    function save(draft: QtiTestItemAttempt | null) {
+      return JSON.stringify({
+        schema: "qti3.test-checkpoint.v1",
+        attemptId,
+        revision,
+        test: snapshotQtiTestSession(session),
+        currentItemRef: session.status === "active" ? session.currentItemRef : null,
+        completed,
+        draft,
+      } satisfies QtiTestCheckpointV1);
+    }
     await page.goto("/");
     await waitForPlayerLoad(page);
     const player = playerLocator(page);
@@ -165,7 +187,7 @@ for (const journey of journeys) {
       if (!grade.ok || !grade.state || grade.score === null)
         throw new Error(JSON.stringify(grade.diagnostics));
       expect(grade.score, itemRef).toBe(expectedScore);
-      completed[itemRef] = grade.state;
+      completed.push({ attemptId, itemRef, state: grade.state });
       session = unwrap(submitQtiTestAnswer(definition, session, { itemRef, score: grade.score }));
     }
 
@@ -193,21 +215,17 @@ for (const journey of journeys) {
       return el.serialize();
     });
     expect(suspended).toMatchObject({ status: "suspended", responses: { FIRST: "A" } });
-    const checkpoint = JSON.stringify({
-      test: snapshotQtiTestSession(session),
-      completed,
-      draft: suspended,
-    });
+    if (!suspended) throw new Error("Missing draft");
+    const checkpoint = save({ attemptId, itemRef: "B", state: suspended });
     await page.reload();
     await waitForPlayerLoad(page);
-    const saved: { test: unknown; completed: Record<string, unknown>; draft: unknown } =
-      JSON.parse(checkpoint);
-    session = unwrap(restoreQtiTestSession(definition, saved.test));
-    completed = saved.completed;
+    const saved = unwrap(restoreQtiTestCheckpoint(definition, checkpoint, expected));
+    session = saved.session;
+    completed = [...saved.completed];
     expect(session.submissions).toEqual([{ itemRef: "A", score: journey.first }]);
     expect(session.outcomes.TOTAL).toBe(journey.first);
-    assertQtiAttemptStateV1(saved.draft);
-    await open("B", saved.draft);
+    if (!saved.draft) throw new Error("Lost the suspended item");
+    await open("B", saved.draft.state);
     expect((await serializePlayer(page))?.builtInVariables).toMatchObject({
       numAttempts: 1,
       attemptInProgress: true,
@@ -252,11 +270,11 @@ for (const journey of journeys) {
       await submit(journey.final === "A" ? 1 : 0);
     }
 
-    const report = JSON.stringify({ test: snapshotQtiTestSession(session), completed });
+    const report = save(null);
     await page.reload();
     await waitForPlayerLoad(page);
-    const review: { test: unknown; completed: Record<string, unknown> } = JSON.parse(report);
-    const restored = unwrap(restoreQtiTestSession(definition, review.test));
+    const review = unwrap(restoreQtiTestCheckpoint(definition, report, expected));
+    const restored = review.session;
     for (const result of [session, restored]) {
       expect(result).toMatchObject({
         status: "completed",
@@ -269,9 +287,8 @@ for (const journey of journeys) {
         ...(journey.final ? ["FINAL"] : []),
       ]);
     }
-    for (const { itemRef, score } of restored.submissions) {
-      const state = review.completed[itemRef];
-      assertQtiAttemptStateV1(state);
+    for (const [index, { itemRef, state }] of review.completed.entries()) {
+      const { score } = restored.submissions[index];
       await player.evaluate(
         async (el, input) => {
           await el.loadXml(input.xml, { state: input.state, status: "completed" });

@@ -138,6 +138,7 @@ try {
       "packages/core/src/response-domains.test.ts",
       "packages/core/src/association-contracts.test.ts",
       "packages/core/src/processing-equality.test.ts",
+      "packages/core/src/test-checkpoint.test.ts",
       "packages/core/src/test-ordering.test.ts",
       "packages/core/src/test-ordering-instruction-sections.test.ts",
       "packages/writer/src/assessment-test-ordering.test.ts",

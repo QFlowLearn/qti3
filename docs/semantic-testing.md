@@ -22,10 +22,13 @@ They do not establish complete QTI conformance or replace browser, schema, and e
   against explicit next items, category scores, totals and pass decisions, both live and
   after JSON replay. Cases cover strict and inclusive cutoffs, penalties, competing branch
   rules, early exit, invalid navigation and a suspended item with an uncommitted response.
+- [Assessment recovery](../packages/core/src/test-checkpoint.test.ts) checks truncated
+  saves, mismatched attempts and revisions, missing submissions and conflicting marks.
+  A genuine zero can end the test early. An ungraded essay default cannot.
 - [Full assessment journeys](../tests/browser/player-assessment-journey.spec.ts) run a
   packaged linear test with individual submission. The browser collects answers and
-  the server scorer supplies each mark. The host saves the test snapshot, completed
-  item states and a half-answered item separately. After reload, only submitted marks
+  the server scorer supplies each mark. The host recovers the test snapshot, completed
+  item states and a half-answered item together. After reload, only submitted marks
   count. Four journeys check all three branches, early exit, final totals and pass
   decisions, then reload again to check the recorded answers in read-only review.
   Chromium, Firefox and WebKit run each route using keyboard input. The test host

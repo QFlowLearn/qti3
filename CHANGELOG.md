@@ -4,6 +4,9 @@
 
 ### Added
 
+- Use `restoreQtiTestCheckpoint` to recover a linear assessment with its completed
+  items and suspended draft. Recovery rejects mismatched attempts, missing grades
+  and inconsistent item records before returning a session.
 - Compare original and exported choice grading in `choiceScoring` receipts for Canvas
   Classic Quizzes, Canvas New Quizzes and Moodle XML. Receipts show how point values,
   deductions and answer rules change during conversion.

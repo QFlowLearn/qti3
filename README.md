@@ -782,6 +782,42 @@ Only submit trusted scores. Replay checks the route and cannot authenticate scor
 If an older attempt followed a different branch due to binary rounding, replay can change
 the next item or reject an answer on the old branch. Retain the original snapshot for review.
 
+### Recover a test with saved item attempts
+
+For linear tests with individual automatic scoring, store a `QtiTestCheckpointV1` to
+check the score history and item states together. Keep the attempt ID and published
+revision in trusted host storage. Record the same attempt ID and item reference on
+each item when saving it. Keep completed states in submission order. Use an explicit
+`null` draft between items and after completion.
+
+```ts
+const checkpoint = {
+  schema: "qti3.test-checkpoint.v1",
+  attemptId,
+  revision,
+  test: snapshotQtiTestSession(session),
+  currentItemRef: session.status === "active" ? session.currentItemRef : null,
+  completed, // [{ attemptId, itemRef, state }] with completed, processed item states
+  draft, // { attemptId, itemRef, state } with a suspended state, or null
+} satisfies QtiTestCheckpointV1;
+
+const recovered = restoreQtiTestCheckpoint(test, JSON.stringify(checkpoint), {
+  attemptId,
+  revision,
+  items, // ReadonlyMap keyed by item reference, with pinned QtiDocument values
+});
+```
+
+Pass the saved JSON string or parsed value. Supply `candidateIdentifier` when item
+sessions recorded that context. Only replace the live session when `recovered.ok`
+is true. Its value contains the replayed session, completed records and draft.
+On failure, keep the original save and inspect the diagnostics before offering a
+retry with a known-good save. A missing grade never counts as zero.
+
+The check reconciles stored records without authenticating them or rerunning scoring.
+Use trusted submissions. Human and external machine grades require separate host
+records because a default item outcome cannot prove that grading finished.
+
 ## Fixed assessment question order
 
 `parseQtiFixedTestOrdering(xml)` reads `qti-ordering` rules for flat, visible sections.
