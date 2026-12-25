@@ -13,7 +13,7 @@ import type {
 } from "./types.js";
 import { isQtiPortableCustomStateValue, readQtiJsonValue } from "./value-format.js";
 import {
-  listNamedResponseInputs,
+  parseNamedResponseInputs,
   type QtiNamedResponseInput,
   type QtiNamedResponsesInput,
 } from "./response-input.js";
@@ -180,7 +180,8 @@ export function runTrustedItemSession(
     const validation = parseQtiResponseVariables({
       item: parsedResult.parsed.document.item,
       templateValues: sessionResult.session.serialize().templateValues,
-      responses: input.submission.trustedResponses ?? {},
+      responses:
+        input.submission.trustedResponses === undefined ? {} : input.submission.trustedResponses,
       allowIncompleteResponses: input.allowIncompleteResponses,
       allowedUndeclaredResponseIdentifiers: input.allowedUndeclaredResponseIdentifiers,
     });
@@ -372,17 +373,19 @@ function applyTrustedResponseApplication(
   }
   if (diagnostics.some((d) => d.severity === "error")) return { diagnostics, appliedSubmission };
 
-  for (const response of listNamedResponseInputs(submission.trustedResponses)) {
-    const identifier = response.identifier.trim();
-    if (!identifier) {
-      diagnostics.push({
-        code: `${diagnosticPrefix}.response.identifier`,
-        severity: "error",
-        message: "Trusted response identifiers must be non-empty strings.",
-      });
-      continue;
-    }
-
+  const inputs = parseNamedResponseInputs(
+    submission.trustedResponses === undefined ? {} : submission.trustedResponses,
+  );
+  if (!inputs.ok) {
+    diagnostics.push({
+      code: `${diagnosticPrefix}.response.${inputs.code === "response.value.invalid" ? "value" : "identifier"}`,
+      severity: "error",
+      message: inputs.message,
+    });
+    return { diagnostics, appliedSubmission };
+  }
+  for (const response of inputs.entries) {
+    const identifier = response.identifier;
     if (!parsed.responseIdentifiers.has(identifier) && !allowedUndeclared.has(identifier)) {
       diagnostics.push({
         code: `${diagnosticPrefix}.response.ignored`,

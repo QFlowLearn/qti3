@@ -415,6 +415,7 @@ export {
   snapshotQtiTestSession,
   restoreQtiTestSession,
 } from "./test-session.js";
+export { submitQtiTestResponses, type QtiTestScoringContext } from "./test-submission.js";
 export { restoreQtiTestCheckpoint } from "./test-checkpoint.js";
 export type {
   QtiTestCheckpointV1,

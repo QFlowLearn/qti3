@@ -782,6 +782,38 @@ Only submit trusted scores. Replay checks the route and cannot authenticate scor
 If an older attempt followed a different branch due to binary rounding, replay can change
 the next item or reject an answer on the old branch. Retain the original snapshot for review.
 
+### Grade candidate answers on the server
+
+Use `submitQtiTestResponses` for static, automatically scored items in a linear test.
+The host authenticates the candidate and loads the test, session, attempt ID and
+original XML from the same pinned assessment revision. Keep the original XML on
+the server. Send only the successful output of `buildQtiDeliverySafeXml` to the player.
+
+```ts
+// Only requestBody comes from the candidate.
+const result = submitQtiTestResponses(test, session, requestBody, {
+  attemptId,
+  items, // ReadonlyMap<string, string> from item reference to original XML
+  sessionEnvironment, // optional host timing and context
+});
+if (result.ok) {
+  // Persist result.value.session and the completed item record together.
+  const record = result.value.completed;
+}
+```
+
+The parsed request must have exactly three fields, for example
+`{"attemptId":"attempt-17","itemRef":"B","responses":{"FIRST":"A","SECOND":null}}`.
+Send all interaction responses. Use explicit `null` for an unanswered field where
+the item permits it. Reject duplicate JSON object keys during decoding because
+a parsed object cannot represent duplicate keys.
+
+A rejected submission returns diagnostics without a grade or updated session.
+Keep the current item open. Release scores and feedback according to host policy.
+Adaptive items, template processing, end-attempt controls and external grading
+require their own delivery workflows. The lower-level `submitQtiTestAnswer` accepts
+a trusted score. Never pass a candidate-supplied score to it.
+
 ### Recover a test with saved item attempts
 
 For linear tests with individual automatic scoring, store a `QtiTestCheckpointV1` to

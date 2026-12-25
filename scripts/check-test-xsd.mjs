@@ -112,6 +112,12 @@ try {
     instances.push(path);
   }
   // These are the exact independent XML inputs consumed by the execution-boundary regressions.
+  for (const name of [
+    "rich-modal-feedback-reference.xml",
+    "multiple-choice-modal-feedback-reference.xml",
+  ]) {
+    instances.push(join(root, "packages/fixtures/xml", name));
+  }
   for (const fixtureDirectory of [
     "test-delivery",
     "rubric-content",
@@ -139,6 +145,7 @@ try {
       "packages/core/src/association-contracts.test.ts",
       "packages/core/src/processing-equality.test.ts",
       "packages/core/src/test-checkpoint.test.ts",
+      "packages/core/src/test-scoring-integrity.test.ts",
       "packages/core/src/test-ordering.test.ts",
       "packages/core/src/test-ordering-instruction-sections.test.ts",
       "packages/writer/src/assessment-test-ordering.test.ts",

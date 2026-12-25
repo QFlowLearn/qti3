@@ -25,9 +25,13 @@ They do not establish complete QTI conformance or replace browser, schema, and e
 - [Assessment recovery](../packages/core/src/test-checkpoint.test.ts) checks truncated
   saves, mismatched attempts and revisions, missing submissions and conflicting marks.
   A genuine zero can end the test early. An ungraded essay default cannot.
+- [Scoring integrity](../packages/core/src/test-scoring-integrity.test.ts) checks that
+  candidate requests cannot supply scores, XML, saved state, hidden responses or time.
+  Rejected submissions leave the route unchanged. Wrong answers can earn zero, while a
+  missing computed grade blocks advancement.
 - [Full assessment journeys](../tests/browser/player-assessment-journey.spec.ts) run a
-  packaged linear test with individual submission. The browser collects answers and
-  the server scorer supplies each mark. The host recovers the test snapshot, completed
+  packaged linear test with individual submission. The browser receives redacted XML and
+  the server grades each response against the original package. The host recovers the test snapshot, completed
   item states and a half-answered item together. After reload, only submitted marks
   count. Four journeys check all three branches, early exit, final totals and pass
   decisions, then reload again to check the recorded answers in read-only review.
@@ -211,6 +215,7 @@ keeps the point on the included boundary across engines.
 `pnpm check:semantic-mutations /tmp/semantic-mutations.json` first requires every pilot test
 in a temporary source copy to pass. It then makes the following changes one at a time.
 
+- accept duplicate response identifiers or bypass strict validation of candidate answers
 - round the first point outside a large circle onto its boundary
 - exclude the right edge of a mapped polygon
 - use binary subtraction or binary accumulation of the mean before rounding an error

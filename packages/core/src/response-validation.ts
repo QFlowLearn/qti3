@@ -14,7 +14,7 @@ import { isQtiTextResponseRecord, qtiTextResponseString } from "./text-response.
 import { assertNever } from "./assert-never.js";
 import { isNullResponse, valueContainer } from "./processing-values.js";
 import { isRecordValue } from "./value-guards.js";
-import { listNamedResponseInputs, type QtiNamedResponseInput } from "./response-input.js";
+import { parseNamedResponseInputs, type QtiNamedResponseInput } from "./response-input.js";
 import {
   matchMaxDiagnostics,
   matchMinDiagnostics,
@@ -44,6 +44,7 @@ export type QtiResponseValidationDiagnosticCode =
   | "response.baseType"
   | "response.domain"
   | "response.undeclared"
+  | "response.identifier.duplicate"
   | "response.identifier.required"
   | "response.value.invalid";
 
@@ -200,18 +201,14 @@ function ingestSubmittedResponses(
 ): Map<string, QtiValue> {
   const responses = new Map<string, QtiValue>();
 
-  for (const entry of listNamedResponseInputs(input)) {
-    const identifier = entry.identifier.trim();
-    if (!identifier) {
-      diagnostics.push({
-        code: "response.identifier.required",
-        severity: "error",
-        message: "Response identifiers must be non-empty strings.",
-      });
-      continue;
-    }
+  const parsed = parseNamedResponseInputs(input);
+  if (!parsed.ok) {
+    diagnostics.push({ code: parsed.code, severity: "error", message: parsed.message });
+    return responses;
+  }
+  for (const { identifier, value: raw } of parsed.entries) {
+    const value = readQtiJsonValue(raw);
 
-    const value = readQtiJsonValue(entry.value);
     if (value === undefined) {
       diagnostics.push({
         code: "response.value.invalid",
@@ -328,6 +325,14 @@ function validateResponseDomain(
   diagnostics: QtiResponseValidationDiagnostic[],
 ): void {
   if (value === null) return;
+  if (
+    Array.isArray(value) &&
+    interactions.some((interaction) => interaction.type === "choice") &&
+    new Set(value).size !== value.length
+  ) {
+    pushResponseDomainDiagnostic(declaration, value, diagnostics);
+    return;
+  }
   const interactionsWithChoices = interactions.filter(
     (interaction) =>
       !orderResponseContract(interaction) &&

@@ -77,7 +77,7 @@
         </qti-response-if>
       </qti-response-condition>
     </qti-response-processing>
-  <qti-modal-feedback outcome-identifier="FEEDBACK" identifier="SUN" show-hide="show">The Sun produces light through nuclear fusion.</qti-modal-feedback>
-  <qti-modal-feedback outcome-identifier="FEEDBACK" identifier="CANDLE" show-hide="show">A burning candle produces light through combustion.</qti-modal-feedback>
-  <qti-modal-feedback outcome-identifier="FEEDBACK" identifier="MOON" show-hide="show">The Moon reflects sunlight; it does not produce its own visible light.</qti-modal-feedback>
+  <qti-modal-feedback outcome-identifier="FEEDBACK" identifier="SUN" show-hide="show"><qti-content-body><p>The Sun produces light through nuclear fusion.</p></qti-content-body></qti-modal-feedback>
+  <qti-modal-feedback outcome-identifier="FEEDBACK" identifier="CANDLE" show-hide="show"><qti-content-body><p>A burning candle produces light through combustion.</p></qti-content-body></qti-modal-feedback>
+  <qti-modal-feedback outcome-identifier="FEEDBACK" identifier="MOON" show-hide="show"><qti-content-body><p>The Moon reflects sunlight; it does not produce its own visible light.</p></qti-content-body></qti-modal-feedback>
 </qti-assessment-item>

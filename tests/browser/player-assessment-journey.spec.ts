@@ -6,10 +6,10 @@ import {
   parseQtiPackage,
   parseQtiTest,
   restoreQtiTestCheckpoint,
-  scoreQtiItemServerSide,
+  buildQtiDeliverySafeXml,
   snapshotQtiTestSession,
   startQtiTest,
-  submitQtiTestAnswer,
+  submitQtiTestResponses,
   type QtiAttemptStateV1,
   type QtiTestResult,
 } from "../../packages/core/src/index.js";
@@ -115,10 +115,12 @@ for (const journey of journeys) {
     let session = unwrap(startQtiTest(definition));
     const attemptId = "journey-1";
     const revision = "routes-1";
+    const originals = new Map<string, string>();
     const documents = new Map(
       items.map((item) => {
         if (!item.assessmentItemRefIdentifier || !item.document)
           throw new Error("Missing package item");
+        originals.set(item.assessmentItemRefIdentifier, item.xml);
         return [item.assessmentItemRefIdentifier, item.document] as const;
       }),
     );
@@ -155,10 +157,13 @@ for (const journey of journeys) {
       await expect(player).not.toBeFocused();
     }
 
-    function xmlFor(ref: string) {
-      const item = items.find((candidate) => candidate.assessmentItemRefIdentifier === ref);
-      if (!item) throw new Error(`Missing item ${ref}`);
-      return item.xml;
+    function deliveryXml(ref: string) {
+      const original = originals.get(ref);
+      if (!original) throw new Error("Missing original");
+      const delivery = buildQtiDeliverySafeXml(original);
+      if (!delivery.ok || !delivery.xml) throw new Error(JSON.stringify(delivery.diagnostics));
+      expect(delivery.xml).not.toMatch(/<qti-(correct-response|mapping|response-processing)\b/);
+      return delivery.xml;
     }
 
     async function open(ref: string, state?: QtiAttemptStateV1) {
@@ -167,7 +172,7 @@ for (const journey of journeys) {
         async (el, input) => {
           await el.loadXml(input.xml, { state: input.state, status: "interacting" });
         },
-        { xml: xmlFor(ref), state },
+        { xml: deliveryXml(ref), state },
       );
       await enterPlayer(state ? "resumed " + ref : ref);
     }
@@ -179,16 +184,17 @@ for (const journey of journeys) {
       await expectFocusOutsidePlayer();
       const draft = await serializePlayer(page);
       if (!draft) throw new Error("No response state");
-      const grade = scoreQtiItemServerSide({
-        itemXml: xmlFor(itemRef),
-        trustedResponses: draft.responses,
-        status: "completed",
-      });
-      if (!grade.ok || !grade.state || grade.score === null)
-        throw new Error(JSON.stringify(grade.diagnostics));
-      expect(grade.score, itemRef).toBe(expectedScore);
-      completed.push({ attemptId, itemRef, state: grade.state });
-      session = unwrap(submitQtiTestAnswer(definition, session, { itemRef, score: grade.score }));
+      const result = unwrap(
+        submitQtiTestResponses(
+          definition,
+          session,
+          { attemptId, itemRef, responses: draft.responses },
+          { attemptId, items: originals },
+        ),
+      );
+      expect(result.completed.state.outcomes.SCORE, itemRef).toBe(expectedScore);
+      completed.push(result.completed);
+      session = result.session;
     }
 
     await open("A");
@@ -293,7 +299,7 @@ for (const journey of journeys) {
         async (el, input) => {
           await el.loadXml(input.xml, { state: input.state, status: "completed" });
         },
-        { xml: xmlFor(itemRef), state },
+        { xml: deliveryXml(itemRef), state },
       );
       await enterPlayer("review " + itemRef);
       await expectFocusOutsidePlayer();

@@ -127,14 +127,6 @@ export function assertRestoredSelections(
     )
       continue;
     responseIdentifiers.add(id);
-    const value = responses[id];
-    if (
-      interaction.type === "choice" &&
-      Array.isArray(value) &&
-      new Set(value).size !== value.length
-    ) {
-      throw new Error(`Cannot restore response ${id}: repeated choice identifier.`);
-    }
   }
   if (!responseIdentifiers.size) return;
   // Restore may resume an incomplete attempt, but cannot invent placements outside

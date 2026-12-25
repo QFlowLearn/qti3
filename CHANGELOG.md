@@ -4,6 +4,8 @@
 
 ### Added
 
+- Grade candidate responses against server-held XML with `submitQtiTestResponses`.
+  Invalid submissions leave the assessment on the current item.
 - Use `restoreQtiTestCheckpoint` to recover a linear assessment with its completed
   items and suspended draft. Recovery rejects mismatched attempts, missing grades
   and inconsistent item records before returning a session.
@@ -20,6 +22,8 @@
 
 ### Fixed
 
+- Reject malformed response lists and duplicate identifiers before applying answers.
+  Strict validation also rejects repeated selections in a choice interaction.
 - Preserve Moodle choice weights, deductions and single-answer partial credit through
   XML round trips. Keep the declared maximum and decimal partial marks when importing
   short answers and exact numerical answers.
