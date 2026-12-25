@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Compare original and exported choice grading in `choiceScoring` receipts for Canvas
+  Classic Quizzes, Canvas New Quizzes and Moodle XML. Receipts show how point values,
+  deductions and answer rules change during conversion.
+- Browser tests now cover keyboard navigation, scoring, branching, suspension and
+  read-only review across full assessments in Chromium, Firefox and WebKit.
+
+### Changed
+
+- Canvas and Moodle exports warn when rebuilding short-answer grading from a
+  case-sensitive key could lose alternate answers, partial credit or numeric comparisons.
+
+### Fixed
+
+- Preserve Moodle choice weights, deductions and single-answer partial credit through
+  XML round trips. Keep the declared maximum and decimal partial marks when importing
+  short answers and exact numerical answers.
+- Resolve numeric Canvas choice IDs against the original answer labels, preserve
+  exact-set grading for multiple answers and sum fractional quiz points accurately.
+- Apply Canvas question points to short answers with a single 100% equality rule.
+  Keep zero-point short-answer keys when importing from Canvas or Moodle.
+- Preserve literal HTML examples and comparison signs in Canvas and Moodle exports.
+
 ## 0.15.0 - 2026-12-23
 
 ### Added
