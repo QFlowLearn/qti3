@@ -1,3 +1,4 @@
+import { createStoredZip } from "../../../tests/fixtures/package-zip.js";
 import {
   createItemSession,
   scoreQtiItemServerSide,
@@ -546,3 +547,60 @@ it.each(["Canvas", "Moodle"])(
     ]);
   },
 );
+
+function newQuizzesPackage(sidecar: string, declared?: string) {
+  return {
+    filename: "new-quizzes.zip",
+    bytes: createStoredZip({
+      "imsmanifest.xml": `<manifest><resources><resource identifier="QUIZ" type="imsqti_xmlv1p2"><file href="QUIZ/QUIZ.xml"/></resource></resources></manifest>`,
+      "QUIZ/assessment_qti.xml":
+        '<questestinterop><assessment ident="QUIZ"><section/></assessment></questestinterop>',
+      "non_cc_assessments/QUIZ.xml.qti": sidecar,
+      ...(declared ? { "QUIZ/QUIZ.xml": declared } : {}),
+    }),
+  };
+}
+
+it("recovers the scored Canvas New Quizzes assessment only with safe repair", async () => {
+  const input = newQuizzesPackage(canvasChoiceXml("4"));
+  const strict = await migrateQtiToQti3(input);
+  expect(strict.items).toHaveLength(0);
+  expect(strict.diagnostics).toContainEqual(
+    expect.objectContaining({ code: "package_item_missing", severity: "error" }),
+  );
+  const repaired = await migrateQtiToQti3(input, { repairPolicy: "safe" });
+  expect(repaired.diagnostics).toContainEqual(
+    expect.objectContaining({
+      code: "canvas_assessment_recovered",
+      path: "non_cc_assessments/QUIZ.xml.qti",
+    }),
+  );
+  expect(repaired.items).toHaveLength(1);
+  checkExchange(repaired.items[0]?.xml, 4, [
+    ["A", 4],
+    ["B", 0],
+  ]);
+});
+
+it("rejects a different Canvas assessment even when its filename matches", async () => {
+  const result = await migrateQtiToQti3(
+    newQuizzesPackage(canvasChoiceXml().replace('ident="QUIZ"', 'ident="OTHER"')),
+    { repairPolicy: "safe" },
+  );
+  expect(result.items).toHaveLength(0);
+  expect(result.diagnostics).toContainEqual(
+    expect.objectContaining({ code: "package_item_missing", severity: "error" }),
+  );
+});
+
+it("uses the declared Canvas assessment once when both copies exist", async () => {
+  const result = await migrateQtiToQti3(
+    newQuizzesPackage(canvasChoiceXml("9"), canvasChoiceXml("2")),
+    { repairPolicy: "safe" },
+  );
+  expect(result.items).toHaveLength(1);
+  checkExchange(result.items[0]?.xml, 2, [
+    ["A", 2],
+    ["B", 0],
+  ]);
+});

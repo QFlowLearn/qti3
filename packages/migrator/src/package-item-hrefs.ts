@@ -1,3 +1,4 @@
+import { decodeUtf8 } from "@longsightgroup/qti3-core";
 import type { MigratableManifest, MigratableManifestResource, MigrationEntry } from "./source.js";
 import type { QtiMigrationSourceFormat } from "./types.js";
 import { attr, findAllDescendantsByLocalName, localName, parseXml } from "./xml.js";
@@ -88,4 +89,38 @@ function resourceHrefs(
 
 function unique(values: readonly string[]): readonly string[] {
   return [...new Set(values)];
+}
+
+// New Quizzes can declare ID/ID.xml but ship only a Common Cartridge
+// placeholder and a separate, scored assessment outside the manifest.
+export function canvasAssessmentCopy(
+  entry: MigrationEntry | undefined,
+  identifier: string,
+): string | undefined {
+  if (!entry) return undefined;
+  try {
+    const xml = decodeUtf8(entry.bytes);
+    const root = parseXml(xml, entry.path).documentElement;
+    const assessments = findAllDescendantsByLocalName(root, "assessment");
+    const assessment = assessments[0];
+    if (
+      localName(root) !== "questestinterop" ||
+      assessments.length !== 1 ||
+      !assessment ||
+      assessment.parentNode !== root ||
+      attr(assessment, "ident") !== identifier
+    )
+      return undefined;
+    const items = findAllDescendantsByLocalName(root, "item");
+    if (
+      items.length &&
+      items.length === findAllDescendantsByLocalName(assessment, "item").length &&
+      !findAllDescendantsByLocalName(root, "itemref").length
+    )
+      return xml;
+    return undefined;
+  } catch {
+    // An unreadable copy cannot replace the missing resource.
+    return undefined;
+  }
 }

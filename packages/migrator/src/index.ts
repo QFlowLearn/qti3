@@ -5,7 +5,7 @@ import { migrateItemXml } from "./migrate-items.js";
 import { migrationPackageAssets } from "./assets.js";
 import { resolveOptions } from "./options.js";
 import { migrationResultToPackage } from "./package-result.js";
-import { selectPackageItemHrefs } from "./package-item-hrefs.js";
+import { canvasAssessmentCopy, selectPackageItemHrefs } from "./package-item-hrefs.js";
 import { migrateQtiResourceToQti3 } from "./resource-migration.js";
 import {
   detectMigrationSource,
@@ -186,6 +186,40 @@ function migratePackageSource(
   const assetHrefsByItemHref = new Map<string, readonly string[]>();
   for (const resource of manifest.resources) {
     if (!resource.href) continue;
+    if (
+      sourceFormat === "qti12" &&
+      resource.kind === "qti12-container" &&
+      !entriesByPath.has(resource.href) &&
+      !entriesByPath.has(resource.href.replace(/^\.\//, ""))
+    ) {
+      const id = resource.identifier;
+      const path = `non_cc_assessments/${id}.xml.qti`;
+      const copy = entriesByPath.get(path);
+      const xml =
+        options.repairPolicy === "safe" && resource.href === `${id}/${id}.xml`
+          ? canvasAssessmentCopy(copy, id)
+          : undefined;
+      if (copy && xml) {
+        entriesByPath.set(resource.href, { ...copy, text: xml });
+        diagnostics.push(
+          diagnostic(
+            "canvas_assessment_recovered",
+            "warning",
+            `Used ${path} for missing Canvas assessment ${resource.href}.`,
+            { sourceFormat, path },
+          ),
+        );
+      } else {
+        diagnostics.push(
+          diagnostic(
+            "package_item_missing",
+            "error",
+            `Package assessment ${resource.href} was not found.`,
+            { sourceFormat, path: resource.href },
+          ),
+        );
+      }
+    }
     assetHrefsByItemHref.set(
       resource.href,
       resource.files.filter(

@@ -336,3 +336,30 @@ cases could cover additional vendor-specific point scales. Register new precise 
 in the existing conformance ledger rather than creating a second support catalog. Review expected behavior
 separately from implementation changes; automated generation cannot establish that its oracle
 is correct.
+
+## Upstream Canvas and Moodle exports
+
+The optional `check:lms-exports` check reads unmodified fixtures from local checkouts of
+[Canvas LMS](https://github.com/instructure/canvas-lms/tree/25c60382c74c8246128dd55785bd0d835126afd9)
+and [Moodle](https://github.com/moodle/moodle/tree/0faa1175fe5ebf78846290eb1ade54cde9288639).
+Use the linked revisions or checkouts with identical fixture bytes. The
+[runner](../scripts/check-lms-exports.mjs) pins each file by SHA-256. Review the original
+answer keys, point values and expected losses before updating a digest. Keep upstream
+files outside this repository.
+
+```sh
+pnpm build
+QTI3_CANVAS_LMS_DIR=/path/to/canvas-lms QTI3_MOODLE_DIR=/path/to/moodle pnpm check:lms-exports
+```
+
+The Canvas quiz ZIP imports directly. Two New Quizzes archives declare missing assessment
+files. Strict migration must report those files. With `repairPolicy: "safe"`, the migrator
+can use a matching assessment from `non_cc_assessments` and must report each recovery.
+All three archives still lose assessment structure. The Moodle XML banks cover multiple
+choice and both true/false keys with content-loss warnings. The Cloze question must
+report scoring loss and produce no graded item.
+
+For all seven supported questions, the check validates QTI 3 and grades each option and
+a blank response through both session and server scoring. These are upstream fixtures,
+not live LMS imports. The synthetic Canvas cases in `vendor-scoring.test.ts` run in normal
+CI without either checkout.

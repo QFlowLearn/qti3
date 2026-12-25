@@ -44,6 +44,7 @@
     "check:maps": "node scripts/check-package-source-maps.mjs",
     "check:exports": "node scripts/check-package-exports.mjs",
     "check:cross-engine": "node scripts/check-cross-engine.mjs",
+    "check:lms-exports": "node scripts/check-lms-exports.mjs",
     "check:transcoder-support": "node scripts/assert-transcoder-support.mjs",
     "check:transcoder-xsd": "node scripts/prepare-qti-xsd.mjs && node scripts/check-transcoder-xsd.mjs",
     "check:test-xsd": "node scripts/check-test-xsd.mjs",
