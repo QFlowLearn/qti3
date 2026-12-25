@@ -6,6 +6,7 @@ import {
   assertQtiAttemptStateV1,
   createItemSession,
   parseQtiTest,
+  validateQtiTest,
   restoreQtiTestSession,
   snapshotQtiTestSession,
   startQtiTest,
@@ -151,5 +152,55 @@ it("assessment replay rejects a saved branch that contradicts the entry total", 
   expect(restoreQtiTestSession(test, snapshot)).toMatchObject({
     ok: false,
     diagnostics: [{ code: "test.session.frontier" }],
+  });
+});
+
+it("keeps exact marks across 2,000 items in one section, copied histories and replay", () => {
+  const items = Array.from({ length: 2000 }, (_, i) => ({
+    identifier: `Q${i}`,
+    href: `items/q${i}.xml`,
+    categories: [i % 2 === 0 ? "entry" : "path"],
+  }));
+  const large = requireTestResult(
+    validateQtiTest({ ...test, sections: [{ ...test.sections[0], items, branches: [] }] }),
+  );
+  let session = requireTestResult(startQtiTest(large));
+  // Rounding between submissions loses the small positive mark before cancellation.
+  const marks = [1e16, 0.1, -1e16, 0.2];
+  for (const [i, item] of items.entries()) {
+    if (i === 1002) session = structuredClone(session);
+    session = requireTestResult(
+      submitQtiTestAnswer(large, session, { itemRef: item.identifier, score: marks[i % 4]! }),
+    );
+  }
+  expect(session.status).toBe("completed");
+  expect(session.outcomes).toEqual({ ENTRY: 0, PATH: 150, TOTAL: 150, PASS: true });
+  const replay = requireTestResult(
+    restoreQtiTestSession(large, JSON.parse(JSON.stringify(snapshotQtiTestSession(session)))),
+  );
+  expect(replay).toEqual(session);
+});
+
+it("keeps alternative continuations independent and isolates revisions with the same test ID", () => {
+  const first = requireTestResult(
+    submitQtiTestAnswer(test, requireTestResult(startQtiTest(test)), { itemRef: "A", score: 0.1 }),
+  );
+  const high = requireTestResult(submitQtiTestAnswer(test, first, { itemRef: "B", score: 0.7 }));
+  const low = requireTestResult(submitQtiTestAnswer(test, first, { itemRef: "B", score: 0.2 }));
+  expect(high).toMatchObject({ currentItemRef: "HIGH", outcomes: { ENTRY: 0.8, TOTAL: 0.8 } });
+  expect(low).toMatchObject({ currentItemRef: "LOW", outcomes: { ENTRY: 0.3, TOTAL: 0.3 } });
+  expect(first.outcomes.TOTAL).toBe(0.1);
+  const revised = requireTestResult(
+    parseQtiTest(
+      fixture("assessment-routes").replace(
+        'href="items/a.xml" category="entry"',
+        'href="items/a.xml" category="path"',
+      ),
+    ),
+  );
+  const changed = requireTestResult(restoreQtiTestSession(revised, snapshotQtiTestSession(high)));
+  expect(changed).toMatchObject({
+    currentItemRef: "MID",
+    outcomes: { ENTRY: 0.7, PATH: 0.1, TOTAL: 0.8 },
   });
 });

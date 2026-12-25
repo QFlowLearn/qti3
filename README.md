@@ -775,6 +775,12 @@ submission leaves the input session unchanged, including its outcomes and curren
 Assessment sums use the same decimal arithmetic as item scores. Section branches run in
 document order after the last item in a section. The first true rule wins.
 
+Reuse the validated test and the session returned by each successful submission.
+The engine indexes item positions per test and keeps exact running totals for direct
+sums of item scores, including category sums. Submitted histories and entries are
+frozen. Snapshots keep the same JSON format. See the [large assessment benchmark](docs/semantic-testing.md#large-assessment-benchmark)
+for scoring throughput, replay time and memory measurements.
+
 To pause a sequenced test, save `snapshotQtiTestSession(session)` with the pinned test
 revision. Save any unfinished item attempt separately with its item reference. On resume,
 `restoreQtiTestSession` replays committed scores to reconstruct the current item and totals.

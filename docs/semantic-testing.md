@@ -210,6 +210,38 @@ changing the grade for `ICE`. For circular areas the point offset (95, 168) has
 squared distance 37,249, exactly the square of 193. Comparing squared distances
 keeps the point on the included boundary across engines.
 
+## Large assessment benchmark
+
+Build the workspace, then run each size in a separate Node process.
+
+```sh
+pnpm build
+pnpm benchmark:assessment 100
+pnpm benchmark:assessment 1000
+pnpm benchmark:assessment 5000
+```
+
+The [benchmark](../scripts/benchmark-assessment.mjs) accepts positive multiples of four.
+It uses 20-item sections, distinct slider item XML and a repeating sequence of negative,
+partial, full and zero marks. Each block contributes 1.3 points overall and 0.3 to
+the entry category. Each run checks both totals, completion and exact session replay.
+The schema gate includes a 1,000-item version of the generated assessment.
+
+After a 40-item warmup the report gives medians across three runs. Parsing includes
+test startup. Grading covers sequential `submitQtiTestResponses` calls, including item
+XML parsing, validation, scoring and navigation. Replay includes JSON decoding and
+`restoreQtiTestSession`. The snapshot contains committed scores only. Browser rendering,
+network requests, storage and retention of completed item states are outside the measurement.
+
+Peak RSS is the process high-water mark across all runs. The heap delta compares live
+heap after forced garbage collection before and after the three runs. It includes runtime
+caches and may be negative. Compare results with the same Node version and machine
+under similar load. These measurements are diagnostic and have no CI timing threshold.
+
+The route suite also checks a single 2,000-item section with large cancelling scores
+and small fractional awards. A copied history must recover the exact total even when
+an intermediate numeric outcome has already rounded away a fraction.
+
 ## Semantic mutation gate
 
 `pnpm check:semantic-mutations /tmp/semantic-mutations.json` first requires every pilot test

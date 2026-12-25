@@ -17,6 +17,9 @@
 
 ### Changed
 
+- Speed up large linear assessments and score replay by indexing item positions
+  and maintaining exact decimal totals. Committed submission arrays and entries
+  are now frozen. Saved session JSON is unchanged.
 - Canvas and Moodle exports warn when rebuilding short-answer grading from a
   case-sensitive key could lose alternate answers, partial credit or numeric comparisons.
 

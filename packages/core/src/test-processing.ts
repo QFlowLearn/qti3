@@ -1,3 +1,4 @@
+import { testIndex, type TestTotals } from "./test-score-index.js";
 import { sumDecimals } from "./processing-decimal.js";
 import { assertNever } from "./assert-never.js";
 import type { QtiTestExpression } from "./test-expression.js";
@@ -15,6 +16,7 @@ type TestValue = number | boolean | string | number[] | null;
 export interface TestExpressionValues {
   readonly outcomes: Readonly<Record<string, TestValue>>;
   readonly submissions: readonly QtiTestSubmission[];
+  readonly totals?: TestTotals | undefined;
   readonly categories: ReadonlyMap<string, readonly string[]>;
 }
 
@@ -60,6 +62,14 @@ function evaluateTestNode(
       return scores.length ? scores : null;
     }
     case "sum": {
+      // A direct sum of test variables can use the exact running total. Mixed
+      // expressions still need all operands before rounding to a QTI float.
+      const first = expression.expressions[0];
+      if (values.totals && expression.expressions.length === 1 && first?.type === "testVariables") {
+        const total = values.totals.get(first.includeCategory);
+        if (total === null) return null;
+        if (total) return Number(`${total.coefficient}e${total.exponent}`);
+      }
       const terms: number[] = [];
       for (const child of expression.expressions) {
         const value = evaluate(child);
@@ -115,14 +125,15 @@ export function processTestOutcomes(
   const outcomes: Record<string, TestValue> = Object.fromEntries(
     test.outcomeDeclarations.map((d) => [d.identifier, d.defaultValue]),
   );
-  const categories = new Map(
-    test.sections.flatMap((s) => s.items.map((i) => [i.identifier, i.categories] as const)),
-  );
+  const index = testIndex(test);
+  const categories = index.categories;
+  const totals = index.totals.get(submissions);
   for (const rule of test.outcomeProcessing) {
     const result = evaluateTestExpression(rule.expression, {
       outcomes,
       submissions,
       categories,
+      totals,
     });
     if (!result.ok) return result;
     outcomes[rule.identifier] = result.value;

@@ -123,9 +123,10 @@ const mutants = [
   },
   {
     id: "assessment-binary-sum",
-    file: "packages/core/src/test-processing.ts",
-    before: "return sumDecimals(terms);",
-    after: "return terms.reduce((sum, term) => sum + term, 0);",
+    file: "packages/core/src/test-score-index.ts",
+    before: "totals.set(key, { coefficient, exponent });",
+    after:
+      "totals.set(key, decimal(Number(prior.coefficient) * 10 ** prior.exponent + submission.score));",
     occurrences: 1,
     witness: "assessment route: strict cutoff",
   },

@@ -1,3 +1,4 @@
+import { appendTestScore, testIndex } from "./test-score-index.js";
 import {
   evaluateTestExpression,
   processTestOutcomes,
@@ -60,28 +61,21 @@ export function submitQtiTestAnswer(
     return testFailure("session.frontier", "Only the current unanswered item can be submitted.");
   if (!Number.isFinite(submission.score))
     return testFailure("session.score", "Item score must be a finite number.");
-  const sectionIndex = test.sections.findIndex((s) =>
-    s.items.some((i) => i.identifier === submission.itemRef),
-  );
-  const section = test.sections[sectionIndex];
-  if (!section) return testFailure("session.item", "Current item does not belong to the test.");
-  const submissions = [
-    ...session.submissions,
-    { itemRef: submission.itemRef, score: submission.score },
-  ];
+  const index = testIndex(test);
+  const position = index.positions.get(submission.itemRef);
+  if (!position) return testFailure("session.item", "Current item does not belong to the test.");
+  const submissions = appendTestScore(index, session.submissions, submission);
+  if (!submissions) return testFailure("session.score", "Item score must be a finite number.");
   const processed = processTestOutcomes(test, submissions);
   if (!processed.ok) return processed;
   const { outcomes } = processed.value;
   const base = { testIdentifier: test.identifier, submissions, outcomes };
-  const next = nextItemAfter(test, sectionIndex, submission.itemRef, (expression) =>
+  const next = nextItemAfter(test, position.sectionIndex, position.itemIndex, (expression) =>
     evaluateTestExpression(expression, {
       outcomes,
       submissions,
-      categories: new Map(
-        test.sections.flatMap((candidate) =>
-          candidate.items.map((item) => [item.identifier, item.categories] as const),
-        ),
-      ),
+      categories: index.categories,
+      totals: index.totals.get(submissions),
     }),
   );
   if (!next.ok) return next;
@@ -96,15 +90,14 @@ export function submitQtiTestAnswer(
 function nextItemAfter(
   test: QtiExecutableTest,
   sectionIndex: number,
-  itemRef: string,
+  itemIndex: number,
   evaluate: (
     expression: import("./test-expression.js").QtiTestExpression,
   ) => QtiTestResult<QtiValue>,
 ): QtiTestResult<QtiTestItemRef | undefined> {
   const section = test.sections[sectionIndex];
   if (!section) return { ok: true, value: undefined };
-  const nextItem =
-    section.items[section.items.findIndex((item) => item.identifier === itemRef) + 1];
+  const nextItem = section.items[itemIndex + 1];
   if (nextItem) return { ok: true, value: nextItem };
   for (const branch of section.branches) {
     const result = evaluate(branch.expression);

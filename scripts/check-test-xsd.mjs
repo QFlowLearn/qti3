@@ -5,6 +5,7 @@ import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { largeAssessmentXml } from "../tests/fixtures/large-assessment.mjs";
 import { parseQtiTest } from "../packages/core/dist/index.js";
 import {
   buildQti3RubricBlock,
@@ -104,6 +105,7 @@ try {
   });
   if (!migrated.xml) throw new Error("Rubric migration failed.");
   for (const [name, xml] of [
+    ["large-assessment", largeAssessmentXml(1000)],
     ["rubric", rubricXml],
     ["migrated-rubric", migrated.xml],
   ]) {
