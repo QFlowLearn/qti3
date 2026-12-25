@@ -46,6 +46,12 @@ paths from the source package. If a repaired item refers to a missing local imag
 result includes the missing path in `writerDiagnostics`. Supply the image at that path or
 correct the source reference before retrying.
 
+For incomplete packages, `migrateQtiToQti3` keeps readable items available for review.
+Inspect both package and item diagnostics before using them. Broken ZIP entries, malformed
+XML, duplicate resource identifiers and unresolved QTI 1.2 item references are errors.
+`migrateQtiToQti3Package` returns `ok: false` for these errors even with safe repair enabled.
+Restore missing files or correct the manifest and item references before exporting again.
+
 ```ts
 import { migrateQtiToQti3Package } from "@longsightgroup/qti3-migrator";
 import { writeQti3PackageZipResult } from "@longsightgroup/qti3-writer";

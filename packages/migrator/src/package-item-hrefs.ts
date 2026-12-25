@@ -1,6 +1,7 @@
 import { decodeUtf8 } from "@longsightgroup/qti3-core";
 import type { MigratableManifest, MigratableManifestResource, MigrationEntry } from "./source.js";
-import type { QtiMigrationSourceFormat } from "./types.js";
+import { diagnostic, inputIssue } from "./diagnostics.js";
+import type { QtiMigrationDiagnostic, QtiMigrationSourceFormat } from "./types.js";
 import { attr, findAllDescendantsByLocalName, localName, parseXml } from "./xml.js";
 
 function migrationEntryForHref(
@@ -14,14 +15,16 @@ export function selectPackageItemHrefs(
   sourceFormat: QtiMigrationSourceFormat,
   manifest: MigratableManifest,
   entriesByPath: ReadonlyMap<string, MigrationEntry>,
+  diagnostics: QtiMigrationDiagnostic[] = [],
 ): readonly string[] {
-  if (sourceFormat === "qti12") return qti12ItemHrefs(manifest, entriesByPath);
+  if (sourceFormat === "qti12") return qti12ItemHrefs(manifest, entriesByPath, diagnostics);
   return resourceHrefs(manifest.resources, "item");
 }
 
 function qti12ItemHrefs(
   manifest: MigratableManifest,
   entriesByPath: ReadonlyMap<string, MigrationEntry>,
+  diagnostics: QtiMigrationDiagnostic[],
 ): readonly string[] {
   const resourcesByIdentifier = new Map(
     manifest.resources.map((resource) => [resource.identifier, resource]),
@@ -35,7 +38,13 @@ function qti12ItemHrefs(
     if (!resource.href || resource.kind !== "qti12-container") continue;
     const entry = migrationEntryForHref(entriesByPath, resource.href);
     if (!entry?.text) continue;
-    const root = parseXml(entry.text, resource.href).documentElement;
+    let root;
+    try {
+      root = parseXml(entry.text, resource.href).documentElement;
+    } catch (error) {
+      diagnostics.push({ ...inputIssue(error), sourceFormat: "qti12" });
+      continue;
+    }
     const itemRefs = findAllDescendantsByLocalName(root, "itemref");
     if (localName(root) !== "questestinterop") continue;
     if (findAllDescendantsByLocalName(root, "item").length > 0) embedded.push(resource.href);
@@ -43,8 +52,25 @@ function qti12ItemHrefs(
 
     for (const itemRef of itemRefs) {
       const linkRefIdentifier = attr(itemRef, "linkrefid") ?? undefined;
-      const href = resolveQti12ItemHref(linkRefIdentifier, resourcesByIdentifier, entriesByPath);
-      if (href && !selectedSet.has(href)) {
+      let href;
+      try {
+        href = resolveQti12ItemHref(linkRefIdentifier, resourcesByIdentifier, entriesByPath);
+      } catch (error) {
+        diagnostics.push({ ...inputIssue(error), sourceFormat: "qti12" });
+        continue;
+      }
+      if (!href) {
+        diagnostics.push(
+          diagnostic(
+            "package_itemref_unresolved",
+            "error",
+            linkRefIdentifier
+              ? `Cannot resolve itemref ${linkRefIdentifier} to a QTI item resource.`
+              : "QTI itemref is missing linkrefid.",
+            { path: resource.href, sourceFormat: "qti12" },
+          ),
+        );
+      } else if (!selectedSet.has(href)) {
         selectedSet.add(href);
         selected.push(href);
       }

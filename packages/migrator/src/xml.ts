@@ -7,6 +7,8 @@ import {
   XMLSerializer,
 } from "@xmldom/xmldom";
 
+import { diagnostic, MigrationInputError } from "./diagnostics.js";
+
 export type XmlDocument = Document & { readonly documentElement: Element };
 export type XmlElement = Element;
 export type XmlNode = Node;
@@ -22,7 +24,12 @@ export function parseXml(xml: string, context: string): XmlDocument {
     }
     return document;
   } catch (error) {
-    throw new Error(`Failed to parse XML (${context}).`, { cause: error });
+    throw new MigrationInputError(
+      diagnostic("source_xml_invalid", "error", `Failed to parse XML (${context}).`, {
+        path: context,
+      }),
+      { cause: error },
+    );
   }
 }
 

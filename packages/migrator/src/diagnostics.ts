@@ -5,6 +5,21 @@ import type {
   QtiMigrationSourceFormat,
 } from "./types.js";
 
+/** Only input failures are converted to migration diagnostics. */
+export class MigrationInputError extends Error {
+  constructor(
+    readonly issue: QtiMigrationDiagnostic,
+    options?: ErrorOptions,
+  ) {
+    super(issue.message, options);
+  }
+}
+
+export function inputIssue(error: unknown): QtiMigrationDiagnostic {
+  if (!(error instanceof MigrationInputError)) throw error;
+  return error.issue;
+}
+
 export function diagnostic(
   code: string,
   severity: QtiMigrationDiagnosticSeverity,

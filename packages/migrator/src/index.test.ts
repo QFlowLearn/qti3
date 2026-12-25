@@ -28,6 +28,32 @@ describe("@longsightgroup/qti3-migrator", () => {
     expectValidXml(result.items[0]?.xml ?? "");
   });
 
+  it("keeps a valid QTI 2.1 sibling reviewable when another item cannot be parsed", async () => {
+    const input = {
+      filename: "broken.zip",
+      bytes: createStoredZip({
+        "imsmanifest.xml": `<manifest><resources>
+        <resource identifier="BAD" type="imsqti_item_xmlv2p1" href="broken.xml"/>
+        <resource identifier="GOOD" type="imsqti_item_xmlv2p1" href="good.xml"/>
+      </resources></manifest>`,
+        "broken.xml": "<assessmentItem><itemBody></assessmentItem>",
+        "good.xml": qti21ChoiceItem(),
+      }),
+    };
+    const review = await migrateQtiToQti3(input);
+    expect(review.items.map((item) => item.href)).toEqual(["good.xml"]);
+    expectValidXml(review.items[0]?.xml ?? "");
+    expect(review.diagnostics).toContainEqual(
+      expect.objectContaining({
+        severity: "error",
+        code: "source_xml_invalid",
+        path: "broken.xml",
+        sourceFormat: "qti21",
+      }),
+    );
+    expect((await migrateQtiToQti3Package(input)).ok).toBe(false);
+  });
+
   it("migrates a QTI 2.1 package into writer package input", async () => {
     const bytes = createStoredZip({
       "imsmanifest.xml": manifest("imsqti_item_xmlv2p1", "items/choice.xml"),

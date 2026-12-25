@@ -5,7 +5,7 @@ import {
   type QtiDiagnostic,
   type QtiPackageInflateContext,
 } from "@longsightgroup/qti3-core";
-import { diagnostic } from "./diagnostics.js";
+import { diagnostic, MigrationInputError } from "./diagnostics.js";
 import type {
   QtiMigrationDetectionResult,
   QtiMigrationDiagnostic,
@@ -93,7 +93,12 @@ function readMigrationPackageEntries(bytes: Uint8Array): MigrationEntry[] {
     diagnostics,
   );
   const errorDiagnostic = diagnostics.find((entry) => entry.severity === "error");
-  if (errorDiagnostic) throw new Error(errorDiagnostic.message);
+  if (errorDiagnostic)
+    throw new MigrationInputError(
+      diagnostic(errorDiagnostic.code, "error", errorDiagnostic.message, {
+        path: errorDiagnostic.path,
+      }),
+    );
   return entries.map((entry) => buildMigrationEntry(entry.path, entry.bytes));
 }
 
@@ -184,18 +189,33 @@ export function parseMigratableManifest(xml: string): MigratableManifest {
   const diagnostics: QtiMigrationDiagnostic[] = [];
   const doc = parseXml(xml, "imsmanifest.xml");
   const root = doc.documentElement;
+  if (localName(root) !== "manifest") {
+    throw new MigrationInputError(
+      diagnostic("manifest_root_invalid", "error", "Expected a manifest root element.", {
+        path: "imsmanifest.xml",
+      }),
+    );
+  }
   const title =
     textOf(findAllDescendantsByLocalName(root, "title")[0]) ||
     attr(root, "identifier") ||
     "Imported QTI Package";
   const resourceNodes = findAllDescendantsByLocalName(root, "resource");
-  const resources = resourceNodes.map((resource, index) => {
+  const seen = new Set<string>();
+  const duplicates = new Set<string>();
+  const resources = resourceNodes.map((resource) => {
     const files = findAllDescendantsByLocalName(resource, "file")
       .map((file) => attr(file, "href"))
       .filter((href): href is string => Boolean(href));
     const type = attr(resource, "type") ?? "";
+    // Anonymous resources can still be read by path, but cannot satisfy an itemref.
+    const identifier = attr(resource, "identifier")?.trim() ?? "";
+    if (identifier) {
+      if (seen.has(identifier)) duplicates.add(identifier);
+      seen.add(identifier);
+    }
     return {
-      identifier: attr(resource, "identifier") ?? `RESOURCE_${index + 1}`,
+      identifier,
       type,
       kind: classifyMigratableResource(type),
       href: attr(resource, "href") ?? files.find((file) => file.toLowerCase().endsWith(".xml")),
@@ -212,7 +232,21 @@ export function parseMigratableManifest(xml: string): MigratableManifest {
       ),
     );
   }
-  return { title, resources, diagnostics };
+  for (const identifier of duplicates) {
+    diagnostics.push(
+      diagnostic(
+        "manifest_resource_duplicate",
+        "error",
+        `Multiple manifest resources use identifier ${identifier}.`,
+        { path: "imsmanifest.xml" },
+      ),
+    );
+  }
+  return {
+    title,
+    resources: resources.filter((resource) => !duplicates.has(resource.identifier)),
+    diagnostics,
+  };
 }
 
 function detectManifest(
@@ -220,6 +254,9 @@ function detectManifest(
   entries: readonly MigrationEntry[],
 ): QtiMigrationDetectionResult {
   const manifest = parseMigratableManifest(xml);
+  if (!manifest.resources.length && manifest.diagnostics[0]) {
+    throw new MigrationInputError(manifest.diagnostics[0]);
+  }
   const typeText = manifest.resources.map((resource) => resource.type.toLowerCase()).join(" ");
   if (typeText.includes("v2p2")) {
     return {

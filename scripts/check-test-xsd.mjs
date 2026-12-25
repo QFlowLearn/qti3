@@ -177,6 +177,7 @@ try {
       "packages/migrator/src/fractional-roundtrip.test.ts",
       "packages/migrator/src/interaction-grades.test.ts",
       "packages/migrator/src/multiple-response.test.ts",
+      "packages/migrator/src/package-integrity.test.ts",
       "packages/migrator/src/vendor-scoring.test.ts",
       "packages/migrator/src/cross-platform.test.ts",
       "packages/migrator/src/composite-scoring.test.ts",

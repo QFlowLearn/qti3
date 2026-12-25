@@ -1,4 +1,4 @@
-import { diagnostic } from "./diagnostics.js";
+import { diagnostic, inputIssue } from "./diagnostics.js";
 import { migrationPathIdentifier } from "./identifiers.js";
 import { finalizeItemResult, finalizeItemResults } from "./item-finalize.js";
 import { migrateItemXml } from "./migrate-items.js";
@@ -52,8 +52,20 @@ export async function migrateQtiToQti3(
   options: QtiMigrationOptions = {},
 ): Promise<QtiMigrationResult> {
   const resolvedOptions = resolveOptions(options);
-  const source = readMigrationSource(input);
-  const detection = detectMigrationSource(source);
+  let source: MigrationSource;
+  let detection: QtiMigrationDetectionResult;
+  try {
+    source = readMigrationSource(input);
+    detection = detectMigrationSource(source);
+  } catch (error) {
+    return {
+      title: input.filename ?? "Imported QTI",
+      parts: [],
+      items: [],
+      assets: [],
+      diagnostics: [inputIssue(error)],
+    };
+  }
   if (!detection.supported || !detection.sourceFormat) {
     return {
       title: input.filename ?? "Imported QTI",
@@ -62,14 +74,18 @@ export async function migrateQtiToQti3(
       items: [],
       assets: [],
       diagnostics: [
-        diagnostic(
-          "source_unsupported",
-          "error",
-          `Unsupported QTI migration source: ${detection.reason}.`,
-          {
-            sourceFormat: detection.sourceFormat,
-          },
-        ),
+        detection.reason === "package-manifest-missing"
+          ? diagnostic("manifest_missing", "error", "QTI package is missing imsmanifest.xml.", {
+              path: "imsmanifest.xml",
+            })
+          : diagnostic(
+              "source_unsupported",
+              "error",
+              `Unsupported QTI migration source: ${detection.reason}.`,
+              {
+                sourceFormat: detection.sourceFormat,
+              },
+            ),
       ],
     };
   }
@@ -185,7 +201,19 @@ function migratePackageSource(
   const entriesByPath = new Map(source.entries.map((entry) => [entry.path, entry]));
   const assetHrefsByItemHref = new Map<string, readonly string[]>();
   for (const resource of manifest.resources) {
-    if (!resource.href) continue;
+    if (!resource.href) {
+      if (resource.kind === "item" || resource.kind === "qti12-container") {
+        diagnostics.push(
+          diagnostic(
+            "manifest_resource_href_missing",
+            "error",
+            `QTI resource ${resource.identifier || "(unnamed)"} has no XML path.`,
+            { sourceFormat, path: "imsmanifest.xml" },
+          ),
+        );
+      }
+      continue;
+    }
     if (
       sourceFormat === "qti12" &&
       resource.kind === "qti12-container" &&
@@ -196,7 +224,7 @@ function migratePackageSource(
       const path = `non_cc_assessments/${id}.xml.qti`;
       const copy = entriesByPath.get(path);
       const xml =
-        options.repairPolicy === "safe" && resource.href === `${id}/${id}.xml`
+        options.repairPolicy === "safe" && id && resource.href === `${id}/${id}.xml`
           ? canvasAssessmentCopy(copy, id)
           : undefined;
       if (copy && xml) {
@@ -227,7 +255,7 @@ function migratePackageSource(
       ),
     );
   }
-  const itemHrefs = selectPackageItemHrefs(sourceFormat, manifest, entriesByPath);
+  const itemHrefs = selectPackageItemHrefs(sourceFormat, manifest, entriesByPath, diagnostics);
   const items: QtiMigrationItemResult[] = [];
   for (const href of itemHrefs) {
     const entry = entriesByPath.get(href) ?? entriesByPath.get(href.replace(/^\.\//, ""));
@@ -245,13 +273,17 @@ function migratePackageSource(
       });
       continue;
     }
-    const migratedItems = finalizeItemResults(
-      migrateItemXml(entry.text, href, sourceFormat, options),
-      href,
-      options,
-    );
-    for (const item of migratedItems) {
-      items.push({ ...item, assetHrefs: assetHrefsByItemHref.get(href) ?? [] });
+    try {
+      const migratedItems = finalizeItemResults(
+        migrateItemXml(entry.text, href, sourceFormat, options),
+        href,
+        options,
+      );
+      for (const item of migratedItems) {
+        items.push({ ...item, assetHrefs: assetHrefsByItemHref.get(href) ?? [] });
+      }
+    } catch (error) {
+      diagnostics.push({ ...inputIssue(error), sourceFormat });
     }
   }
   return {
